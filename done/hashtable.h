@@ -12,12 +12,15 @@
 /*
  * Definition of type for local hash-tables keys
  */
-typedef char*       dkvs_key_t;
-typedef const char* dkvs_const_key_t;
 
-/*
+ typedef char*       dkvs_key_t;
+ typedef const char* dkvs_const_key_t;
+ 
+ 
+ /*
  * Definition of type for local hash-tables values
  */
+
 typedef char*       dkvs_value_t;
 typedef const char* dkvs_const_value_t;
 
@@ -25,21 +28,22 @@ typedef const char* dkvs_const_value_t;
  * key-value pair
  */
 
-typedef struct kv {
-    dkvs_key_t   key;
-    dkvs_value_t value;
-} kv_pair_t;
+ typedef struct {
+    dkvs_const_key_t   key;
+    dkvs_const_value_t value;
+ } kv_pair_t;
+ 
 
 /*
  * Definition of local hash-table type
  */
+
 typedef struct bucket bucket_t;
 
-typedef struct Htable {
-    bucket_t** buckets;
+typedef struct {
     size_t size;
+    bucket_t** buckets;
 } Htable_t;
-
 
 /* TODO WEEK 08:
  * Here define the kv_list_t type
