@@ -126,6 +126,56 @@ int Htable_add_value(Htable_t* table, dkvs_const_key_t key, dkvs_const_value_t v
         // check the next linked bucket
         current_bucket = current_bucket->next;
     }
+    
+    //==================== NEW BUCKET CREATION ====================//
+        bucket_t* new_bucket = create_bucket(key, value);
+        if (new_bucket == NULL) {
+            return ERR_OUT_OF_MEMORY;
+        }
+    
+    //==================== HASH TABLE UPDATE ====================//
+        // new bucket's next points toward the old bucket at idx
+        new_bucket->next    = table->buckets[idx];
+        // the new bucket is now at the head of the bucket chain at idx
+        table->buckets[idx] = new_bucket;
+    
+        // add operation successful
+        return ERR_NONE;
+}
+
+/**
+ * @brief Get a value for a given in the given hash-table.
+ * @param table The table where to get.
+ * @param key The key associated to the wanted value.
+ * @return The associated value.
+ */
+dkvs_value_t Htable_get_value(const Htable_t* table, dkvs_const_key_t key){
+    if (table == NULL)
+    {
+        return NULL;
+    }
+
+    const size_t hash_key = hash_function(key, table->size);
+
+    bucket_t* current = table->buckets[hash_key];
+    while(current != NULL)
+    {
+        if (!strncmp(current->pair->key, key, strlen(key)))
+        {
+            // Return a duplicate so that the caller can free it without affecting internal storage.
+            return strdup(current->pair->value);
+        }
+        current = current->next;
+    }
+    return NULL;
+}
+
+bucket_t* create_bucket(dkvs_const_key_t key, dkvs_const_value_t value){
+
+    //==================== UTIL ====================//
+    // length of key and value
+    size_t key_len = strlen(key) + 1;
+    size_t value_len = strlen(value) + 1;
 
 //==================== NEW PAIR CREATION ====================//
     // allocate memory for a key value pair
