@@ -1,6 +1,7 @@
 #include "args.h"
 #include "error.h"
 #include <stdlib.h>
+#include <math.h>
 
 
 int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_argv) {
@@ -22,6 +23,10 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
 
     int found_dash_dash = 0; // Flag to check "--"
 
+    int n_flag_value = 0;
+    int r_flag_value = 0;
+    int w_flag_value = 0;
+
     while (i < *argc) {
         if (strcmp(new_argv[i], "--") == 0) {
             found_dash_dash = 1;
@@ -31,28 +36,60 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
 
         if (strcmp(new_argv[i], "-n") == 0 && (supported_args & TOTAL_SERVERS)) {
             if (i + 1 >= *argc) return ERR_INVALID_COMMAND; // Missing value
-            int value = atoi(new_argv[i + 1]);
-            if (value != 0)
+
+            if (strcmp(new_argv[i + 1], "0") == 0)
             {
-                args->total_servers = value;
+                return ERR_INVALID_COMMAND;
+            }
+
+            n_flag_value = atoi(new_argv[i + 1]);
+            if (n_flag_value != 0)
+            {
+                args->total_servers = n_flag_value;
                 i += 2;
             }else {
                 i += 1;
             }
         } else if (strcmp(new_argv[i], "-r") == 0 && (supported_args & GET_NEEDED)) {
             if (i + 1 >= *argc) return ERR_INVALID_COMMAND;
-            int value = atoi(new_argv[i + 1]);
-            if (value != 0) {
-                args->get_needed = value;
+
+            if (strcmp(new_argv[i + 1], "0") == 0)
+            {
+                return ERR_INVALID_COMMAND;
+            }
+            
+            r_flag_value = atoi(new_argv[i + 1]);
+            if (r_flag_value != 0) {
+
+                // If -n flag declared and smaller than -r flag, invalid
+                if (n_flag_value != 0 && n_flag_value < r_flag_value)
+                {
+                    return ERR_INVALID_COMMAND;
+                }
+
+                args->get_needed = r_flag_value;
                 i += 2;
             }else {
                 i += 1;
             }
         } else if (strcmp(new_argv[i], "-w") == 0 && (supported_args & PUT_NEEDED)) {
             if (i + 1 >= *argc) return ERR_INVALID_COMMAND;
-            int value = atoi(new_argv[i + 1]);
-            if (value != 0) {
-                args->put_needed = value;
+
+            if (strcmp(new_argv[i + 1], "0") == 0)
+            {
+                return ERR_INVALID_COMMAND;
+            }
+
+            w_flag_value = atoi(new_argv[i + 1]);
+            if (w_flag_value != 0) {
+
+                // If -n flag declared and smaller than -w flag, invalid
+                if (n_flag_value != 0 && n_flag_value < w_flag_value)
+                {
+                    return ERR_INVALID_COMMAND;
+                }
+
+                args->put_needed = w_flag_value;
                 i += 2;
             }else {
                 i += 1;
@@ -61,6 +98,12 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
             return ERR_INVALID_COMMAND; // Positional argument before "--"
         }
     }
+
+    // If -n flag not declared, we take the max between r and w
+    if (n_flag_value == 0){
+        args->total_servers = (args->get_needed > args->put_needed) ? args->get_needed : args->put_needed;
+    }
+
 
     if (!found_dash_dash) return ERR_INVALID_COMMAND; // "--" is required
 
