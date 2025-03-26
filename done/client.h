@@ -16,11 +16,11 @@
 /**
  * @brief client state
  */
-/* TODO WEEK 06:
- * Here define the struct client type
- * (and remove these three lines of then-useless comment).
- */
-typedef struct client client_t;
+typedef struct client {
+    args_t* args;
+    ring_t* ring;
+}
+client_t;
 
 /**
  * @brief does all the work to be done at the end of life of a client
