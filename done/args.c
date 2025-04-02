@@ -34,7 +34,7 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
             break;
         }
 
-        if (strcmp(new_argv[i], "-n") == 0 && (supported_args & TOTAL_SERVERS)) {
+        if (strcmp(new_argv[i], "-n") == 0 && (supported_args & TOTAL_SERVERS) && n_flag_value == 0) {
             if (i + 1 >= *argc) return ERR_INVALID_COMMAND; // Missing value
 
             if (strcmp(new_argv[i + 1], "0") == 0)
@@ -50,7 +50,7 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
             }else {
                 i += 1;
             }
-        } else if (strcmp(new_argv[i], "-r") == 0 && (supported_args & GET_NEEDED)) {
+        } else if (strcmp(new_argv[i], "-r") == 0 && (supported_args & GET_NEEDED) && r_flag_value == 0) {
             if (i + 1 >= *argc) return ERR_INVALID_COMMAND;
 
             if (strcmp(new_argv[i + 1], "0") == 0)
@@ -72,7 +72,7 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
             }else {
                 i += 1;
             }
-        } else if (strcmp(new_argv[i], "-w") == 0 && (supported_args & PUT_NEEDED)) {
+        } else if (strcmp(new_argv[i], "-w") == 0 && (supported_args & PUT_NEEDED) && w_flag_value == 0) {
             if (i + 1 >= *argc) return ERR_INVALID_COMMAND;
 
             if (strcmp(new_argv[i + 1], "0") == 0)
