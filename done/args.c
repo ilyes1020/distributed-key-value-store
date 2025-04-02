@@ -31,7 +31,7 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
 
     char **new_argv = *rem_argv;
     int new_argc = 0;
-    int i = 1; // Start after <command>
+    int i = 0;
 
     int found_dash_dash = 0; // Flag to check "--"
 
