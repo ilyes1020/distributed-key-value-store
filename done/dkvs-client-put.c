@@ -11,8 +11,9 @@ int cli_client_put(client_t *client, int argc, char **argv){
     if (client == NULL ||
         argv == NULL ||
         argc != 2 ||
-        strlen(argv[0] > MAX_MSG_ELEM_SIZE) ||
-        strlen(argv[1] > MAX_MSG_ELEM_SIZE))
+        strlen(argv[0]) > MAX_MSG_ELEM_SIZE ||
+        strlen(argv[1]) > MAX_MSG_ELEM_SIZE
+    )
     {
         return ERR_INVALID_ARGUMENT;
     }

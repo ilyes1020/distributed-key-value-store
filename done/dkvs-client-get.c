@@ -11,7 +11,7 @@ int cli_client_get(client_t *client, int argc, char **argv){
     if (client == NULL ||
         argv == NULL ||
         argc != 1 ||
-        strlen(argv[0] > MAX_MSG_ELEM_SIZE))
+        strlen(argv[0]) > MAX_MSG_ELEM_SIZE)
     {
         return ERR_INVALID_ARGUMENT;
     }
