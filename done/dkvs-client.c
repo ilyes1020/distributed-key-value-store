@@ -9,6 +9,7 @@
  */
 
 #include "dkvs-client-cmds.h"
+#include "client.h"
 #include "util.h"
 
 #include <limits.h>
@@ -35,11 +36,9 @@ struct command_mapping {
 // commands mapping
 int help(client_t *client _unused, int argc _unused, char **argv _unused);
 static struct command_mapping commands[] = {
-/* TODO WEEK 06:
- * Ajouter ici les commandes get et put avec leur paramètres nécessaires.
- * (et supprimer ces trois lignes de commentaire).
- */
-    { "help"  , help             , 0                                      , -1, INT_MAX }
+    { "help"  , help             , 0                                      , -1, INT_MAX },
+    { "get"   , cli_client_get   , TOTAL_SERVERS | GET_NEEDED             ,  1, 1},
+    { "put"   , cli_client_put   , TOTAL_SERVERS | PUT_NEEDED             ,  2, 2}
 };
 
 // ======================================================================
