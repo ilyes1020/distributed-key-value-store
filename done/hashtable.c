@@ -271,3 +271,25 @@ size_t hash_function(dkvs_const_key_t key, size_t size)
 
     return hash % size;
 }
+
+void Htable_print(const Htable_t* table) {
+    if (table != NULL)
+    {
+        if (table->size == 0)
+        {
+            puts("<Empty HashTable>");
+            return;
+        }
+        
+        for (size_t i = 0; i < table->size; i++)
+        {   
+            bucket_t* current_bucket = table->buckets[i]; 
+            while (current_bucket != NULL)
+            {
+                printf("%s: %s\n", current_bucket->pair->key, current_bucket->pair->value);
+            }
+            current_bucket = current_bucket->next;
+        }
+    }
+    return;
+}
