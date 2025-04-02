@@ -14,5 +14,5 @@ void ring_free(ring_t *ring){
     {
         return ERR_INVALID_ARGUMENT;
     }
-    ring_free(ring);
+    node_list_free(ring);
 }
