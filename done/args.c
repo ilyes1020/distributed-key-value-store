@@ -1,6 +1,7 @@
 #include "args.h"
 #include "error.h"
 #include <stdlib.h>
+#include <string.h>
 #include <math.h>
 
 int max_of_three(int a, int b, int c) {
