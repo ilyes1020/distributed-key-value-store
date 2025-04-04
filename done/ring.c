@@ -6,7 +6,7 @@ int ring_init(ring_t *ring){
         return ERR_INVALID_ARGUMENT;
     }
     
-    get_nodes(ring);
+    return get_nodes(ring);
 }
 
 void ring_free(ring_t *ring){
