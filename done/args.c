@@ -4,37 +4,34 @@
 #include <string.h>
 #include <math.h>
 
-int max_of_three(int a, int b, int c) {
+int max_of_two(int a, int b) {
+    return (a > b) ? a : b;
+}
 
-    int max = a;
-    if (b > max) {
-        max = b;
-    }
-    if (c > max) {
-        max = c;
-    }
-    return max;
+int min_of_two(int a, int b) {
+    return (a < b) ? a : b;
 }
 
 
 int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_argv) {
     // Check for NULL parameters
-    if (args == NULL || argc == NULL || rem_argv == NULL || *rem_argv == NULL || **rem_argv == NULL) {
+    if (args == NULL || argc == NULL || rem_argv == NULL) {
+        return ERR_INVALID_ARGUMENT;
+    }
+    
+    // We accept to have argc at 0 and **rem_argv to be NULL
+    if (*argc > 0 && (*rem_argv == NULL || **rem_argv == NULL)) {
         return ERR_INVALID_ARGUMENT;
     }
 
-    if (*argc < 1) return ERR_INVALID_COMMAND; // Must have at least <command>
-
-    // Initialize with default values
-    args->total_servers = DKVS_DEFAULT_N;
-    args->get_needed = DKVS_DEFAULT_R;
-    args->put_needed = DKVS_DEFAULT_W;
+    // Initialize with trivial values
+    args->total_servers = 0;
+    args->get_needed = 0;
+    args->put_needed = 0;
 
     char **new_argv = *rem_argv;
     int new_argc = 0;
     int i = 0;
-
-    int found_dash_dash = 0; // Flag to check "--"
 
     int n_flag_value = 0;
     int r_flag_value = 0;
@@ -42,7 +39,6 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
 
     while (i < *argc) {
         if (strcmp(new_argv[i], "--") == 0) {
-            found_dash_dash = 1;
             i++; // Skip "--"
             break;
         }
@@ -55,13 +51,13 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
                 return ERR_INVALID_COMMAND;
             }
 
-            n_flag_value = atoi(new_argv[i + 1]);
-            if (n_flag_value != 0)
-            {
+            char *endptr;
+            n_flag_value = strtol(new_argv[i + 1], &endptr, 10);
+            if (*endptr == '\0' && n_flag_value > 0) {
                 args->total_servers = n_flag_value;
                 i += 2;
-            }else {
-                i += 1;
+            } else {
+                return ERR_INVALID_COMMAND; // Invalid value
             }
         } else if (strcmp(new_argv[i], "-r") == 0 && (supported_args & GET_NEEDED) && r_flag_value == 0) {
             if (i + 1 >= *argc) return ERR_INVALID_COMMAND;
@@ -71,19 +67,19 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
                 return ERR_INVALID_COMMAND;
             }
             
-            r_flag_value = atoi(new_argv[i + 1]);
-            if (r_flag_value != 0) {
-
+            char *endptr;
+            r_flag_value = strtol(new_argv[i + 1], &endptr, 10);
+            if (*endptr == '\0' && r_flag_value > 0) {
                 // If -n flag declared and smaller than -r flag, invalid
                 if (n_flag_value != 0 && n_flag_value < r_flag_value)
                 {
                     return ERR_INVALID_COMMAND;
                 }
-
+                                    
                 args->get_needed = r_flag_value;
                 i += 2;
-            }else {
-                i += 1;
+            } else {
+                return ERR_INVALID_COMMAND; // Invalid value
             }
         } else if (strcmp(new_argv[i], "-w") == 0 && (supported_args & PUT_NEEDED) && w_flag_value == 0) {
             if (i + 1 >= *argc) return ERR_INVALID_COMMAND;
@@ -93,19 +89,20 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
                 return ERR_INVALID_COMMAND;
             }
 
-            w_flag_value = atoi(new_argv[i + 1]);
-            if (w_flag_value != 0) {
-
+            
+            char *endptr;
+            w_flag_value = strtol(new_argv[i + 1], &endptr, 10);
+            if (*endptr == '\0' && w_flag_value > 0) {
                 // If -n flag declared and smaller than -w flag, invalid
                 if (n_flag_value != 0 && n_flag_value < w_flag_value)
                 {
                     return ERR_INVALID_COMMAND;
                 }
-
+                
                 args->put_needed = w_flag_value;
                 i += 2;
-            }else {
-                i += 1;
+            } else {
+                return ERR_INVALID_COMMAND; // Invalid value
             }
         } else {
             return ERR_INVALID_COMMAND; // Positional argument before "--"
@@ -116,24 +113,25 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
 
     // If -n flag not declared, but -r or -w declared, we take the max between r and w
     if (n_flag_value == 0 && (r_flag_value != 0 || w_flag_value != 0)){
-        args->total_servers = max_of_three(args->total_servers, args->get_needed, args->put_needed);
+        args->total_servers = max_of_two(args->get_needed, args->put_needed);
     }
 
-
-    if (!found_dash_dash) return ERR_INVALID_COMMAND; // "--" is required
-
-    // Copy remaining positional arguments
-    while (i < *argc) {
-        new_argv[new_argc++] = new_argv[i++];
+    // If no argument is given, the total_servers are the default value
+    else if (n_flag_value == 0 && r_flag_value == 0 && w_flag_value == 0){
+        args->total_servers = DKVS_DEFAULT_N;
     }
 
-    *argc = new_argc;
-    // Reallocate memory for rem_argv to fit the new number of arguments
-    char **temp = realloc(*rem_argv, new_argc * sizeof(char *));
-    if (temp == NULL) {
-        return ERR_OUT_OF_MEMORY; // Handle allocation failure
+    if (w_flag_value == 0) {
+        args->put_needed = min_of_two(args->total_servers, DKVS_DEFAULT_W);
+
     }
-    
-    *rem_argv = temp; // Point to the resized array
+
+    if (r_flag_value == 0) {
+        args->get_needed = min_of_two(args->total_servers, DKVS_DEFAULT_R);
+    }
+
+    // Set *rem_argv to point to the first positional argument (or to the end if none)
+    *argc = *argc - i;
+    *rem_argv = new_argv + i;
     return ERR_NONE;
 }
