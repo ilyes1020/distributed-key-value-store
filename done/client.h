@@ -17,8 +17,8 @@
  * @brief client state
  */
 typedef struct client {
-    args_t* args;
-    ring_t* ring;
+    args_t args;
+    ring_t ring;
 }
 client_t;
 
