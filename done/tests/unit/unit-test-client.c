@@ -42,9 +42,9 @@ START_TEST(test_empty_yields_defaults)
 
     ck_assert_err_none(client_init(&c, 0, &argc, &args));
 
-    ck_assert_int_eq(c.args->get_needed, 2);
-    ck_assert_int_eq(c.args->put_needed, 2);
-    ck_assert_int_eq(c.args->total_servers, 3);
+    ck_assert_int_eq(c.args.get_needed, 2);
+    ck_assert_int_eq(c.args.put_needed, 2);
+    ck_assert_int_eq(c.args.total_servers, 3);
 
     client_end(&c);
 }
@@ -59,9 +59,9 @@ START_TEST(test_all_args)
 
     ck_assert_err_none(client_init(&c, GET_NEEDED | PUT_NEEDED | TOTAL_SERVERS, &argc, &args));
 
-    ck_assert_int_eq(c.args->get_needed, 5);
-    ck_assert_int_eq(c.args->put_needed, 5);
-    ck_assert_int_eq(c.args->total_servers, 9);
+    ck_assert_int_eq(c.args.get_needed, 5);
+    ck_assert_int_eq(c.args.put_needed, 5);
+    ck_assert_int_eq(c.args.total_servers, 9);
 
     ck_assert_int_eq(argc, 0);
     ck_assert_ptr_eq(args, &rem_args[6]);
@@ -79,9 +79,9 @@ START_TEST(test_W_implies_N)
 
     ck_assert_err_none(client_init(&c, GET_NEEDED | PUT_NEEDED | TOTAL_SERVERS, &argc, &args));
 
-    ck_assert_int_eq(c.args->get_needed, 1);
-    ck_assert_int_eq(c.args->put_needed, 1);
-    ck_assert_int_eq(c.args->total_servers, 1);
+    ck_assert_int_eq(c.args.get_needed, 1);
+    ck_assert_int_eq(c.args.put_needed, 1);
+    ck_assert_int_eq(c.args.total_servers, 1);
 
     ck_assert_int_eq(argc, 0);
     ck_assert_ptr_eq(args, &rem_args[2]);
@@ -99,9 +99,9 @@ START_TEST(test_R_implies_N)
 
     ck_assert_err_none(client_init(&c, GET_NEEDED | PUT_NEEDED | TOTAL_SERVERS, &argc, &args));
 
-    ck_assert_int_eq(c.args->get_needed, 1);
-    ck_assert_int_eq(c.args->put_needed, 1);
-    ck_assert_int_eq(c.args->total_servers, 1);
+    ck_assert_int_eq(c.args.get_needed, 1);
+    ck_assert_int_eq(c.args.put_needed, 1);
+    ck_assert_int_eq(c.args.total_servers, 1);
 
     ck_assert_int_eq(argc, 0);
     ck_assert_ptr_eq(args, &rem_args[2]);
@@ -119,9 +119,9 @@ START_TEST(test_N_only)
 
     ck_assert_err_none(client_init(&c, GET_NEEDED | PUT_NEEDED | TOTAL_SERVERS, &argc, &args));
 
-    ck_assert_int_eq(c.args->get_needed, 2);
-    ck_assert_int_eq(c.args->put_needed, 2);
-    ck_assert_int_eq(c.args->total_servers, 7);
+    ck_assert_int_eq(c.args.get_needed, 2);
+    ck_assert_int_eq(c.args.put_needed, 2);
+    ck_assert_int_eq(c.args.total_servers, 7);
 
     ck_assert_int_eq(argc, 0);
     ck_assert_ptr_eq(args, &rem_args[2]);
@@ -139,9 +139,9 @@ START_TEST(test_N_clamps_defaults)
 
     ck_assert_err_none(client_init(&c, GET_NEEDED | PUT_NEEDED | TOTAL_SERVERS, &argc, &args));
 
-    ck_assert_int_eq(c.args->get_needed, 1);
-    ck_assert_int_eq(c.args->put_needed, 1);
-    ck_assert_int_eq(c.args->total_servers, 1);
+    ck_assert_int_eq(c.args.get_needed, 1);
+    ck_assert_int_eq(c.args.put_needed, 1);
+    ck_assert_int_eq(c.args.total_servers, 1);
 
     ck_assert_int_eq(argc, 0);
     ck_assert_ptr_eq(args, &rem_args[2]);
@@ -197,9 +197,9 @@ START_TEST(test_ignores_unwanted_flags)
 
     ck_assert_err_none(client_init(&c, PUT_NEEDED | TOTAL_SERVERS, &argc, &args));
 
-    ck_assert_int_eq(c.args->get_needed, 2);
-    ck_assert_int_eq(c.args->put_needed, 3);
-    ck_assert_int_eq(c.args->total_servers, 5);
+    ck_assert_int_eq(c.args.get_needed, 2);
+    ck_assert_int_eq(c.args.put_needed, 3);
+    ck_assert_int_eq(c.args.total_servers, 5);
 
     ck_assert_int_eq(argc, 0);
     ck_assert_ptr_eq(args, &rem_args[6]);
@@ -210,9 +210,9 @@ START_TEST(test_ignores_unwanted_flags)
     argc = 6;
     ck_assert_err_none(client_init(&c, GET_NEEDED | TOTAL_SERVERS, &argc, &args));
 
-    ck_assert_int_eq(c.args->get_needed, 3);
-    ck_assert_int_eq(c.args->put_needed, 2);
-    ck_assert_int_eq(c.args->total_servers, 5);
+    ck_assert_int_eq(c.args.get_needed, 3);
+    ck_assert_int_eq(c.args.put_needed, 2);
+    ck_assert_int_eq(c.args.total_servers, 5);
 
     ck_assert_int_eq(argc, 0);
     ck_assert_ptr_eq(args, &rem_args[6]);
@@ -230,9 +230,9 @@ START_TEST(test_stops_at_ddash)
 
     ck_assert_err_none(client_init(&c, GET_NEEDED | PUT_NEEDED | TOTAL_SERVERS, &argc, &args));
 
-    ck_assert_int_eq(c.args->get_needed, 2);
-    ck_assert_int_eq(c.args->put_needed, 2);
-    ck_assert_int_eq(c.args->total_servers, 7);
+    ck_assert_int_eq(c.args.get_needed, 2);
+    ck_assert_int_eq(c.args.put_needed, 2);
+    ck_assert_int_eq(c.args.total_servers, 7);
 
     ck_assert_int_eq(argc, 2);
     ck_assert_ptr_eq(args, &rem_args[3]);
