@@ -29,8 +29,8 @@ typedef const char* dkvs_const_value_t;
  */
 
  typedef struct {
-    dkvs_const_key_t   key;
-    dkvs_const_value_t value;
+    dkvs_key_t   key;
+    dkvs_value_t value;
  } kv_pair_t;
  
 
