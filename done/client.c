@@ -7,14 +7,14 @@ int client_init(client_t *client,
                 char ***argv) {
     
     // Initialize the client's ring
-    int error_1 = ring_init(client->ring);
+    int error_1 = ring_init(&client->ring);
 
     if (error_1 != ERR_NONE) {
         return error_1;
     }
 
     //Parse the command line arguments
-    int error_2 = parse_opt_args(client->args, supported_args, argc, argv);
+    int error_2 = parse_opt_args(&client->args, supported_args, argc, argv);
 
     if (error_2 != ERR_NONE) {
         return error_2;
@@ -24,7 +24,7 @@ int client_init(client_t *client,
 }
 
 void client_end(client_t *client){
-    ring_free(client->ring);
+    ring_free(&client->ring);
 }
 
 
