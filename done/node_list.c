@@ -4,7 +4,7 @@
 #include <stdlib.h>
 
 int node_list_add(node_list_t *list, node_t node){
-    if (list == NULL || node.address == NULL)
+    if (list == NULL || node.addr == NULL)
     {
         return ERR_INVALID_ARGUMENT;
     }

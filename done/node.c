@@ -2,10 +2,10 @@
 
 
 int node_init(node_t *node, const char *ip, uint16_t port, size_t node_id){
-    if (node == NULL) {
+    if (node == NULL || ip == NULL) {
         return ERR_INVALID_ARGUMENT;
     }
-    node->address = ip;
+    node->addr = ip;
     return ERR_NONE;
 }
 

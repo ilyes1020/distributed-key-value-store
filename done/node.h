@@ -17,7 +17,7 @@
  * @brief node data structure
  */
 typedef struct node {
-    const char* address; 
+    const char* addr; 
 } node_t;
 
 /**
