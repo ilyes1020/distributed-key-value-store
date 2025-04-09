@@ -3,12 +3,6 @@
 #include "config.h"
 #include <stdlib.h>
 
-typedef struct node_list{
-    node_t* nodes;
-    size_t size;
-    size_t capacity;
-} node_list_t;
-
 int node_list_add(node_list_t *list, node_t node){
     if (list == NULL)
     {
