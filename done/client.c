@@ -11,15 +11,15 @@ int client_init(client_t *client,
         return ERR_INVALID_ARGUMENT;
     }
     
-    // Initialize the client's ring
-    int error_1 = ring_init(&client->ring);
+    //Parse the command line arguments
+    int error_1 = parse_opt_args(&client->args, supported_args, argc, argv);
 
     if (error_1 != ERR_NONE) {
         return error_1;
     }
 
-    //Parse the command line arguments
-    int error_2 = parse_opt_args(&client->args, supported_args, argc, argv);
+    // Initialize the client's ring
+    int error_2 = ring_init(&client->ring);
 
     if (error_2 != ERR_NONE) {
         return error_2;
