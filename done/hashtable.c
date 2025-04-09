@@ -287,8 +287,8 @@ void Htable_print(const Htable_t* table) {
             while (current_bucket != NULL)
             {
                 printf("%s: %s\n", current_bucket->pair->key, current_bucket->pair->value);
+                current_bucket = current_bucket->next;
             }
-            current_bucket = current_bucket->next;
         }
     }
     return;
