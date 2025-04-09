@@ -5,6 +5,11 @@ int client_init(client_t *client,
                 size_t supported_args,
                 int *argc,
                 char ***argv) {
+
+    if (client == NULL || argc == NULL || argv == NULL || *argv == NULL)
+    {
+        return ERR_INVALID_ARGUMENT;
+    }
     
     // Initialize the client's ring
     int error_1 = ring_init(&client->ring);
@@ -24,6 +29,11 @@ int client_init(client_t *client,
 }
 
 void client_end(client_t *client){
+    if (client == NULL)
+    {
+        return;
+    }
+    
     ring_free(&client->ring);
 }
 
