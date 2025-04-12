@@ -5,7 +5,6 @@
 #include "network.h"
 #include "args.h"
 #include "config.h"
-#define RED "\033[31m"
 
 int cli_client_put(client_t *client, int argc, char **argv){
     if (client == NULL ||
@@ -20,10 +19,10 @@ int cli_client_put(client_t *client, int argc, char **argv){
 
     int error_code = network_put(client, argv[0], argv[1]);
     if (error_code == ERR_NONE){
-        printf(RED"OK\n");
+        printf("OK\n");
     }
     else {
-        printf(RED"FAIL\n");
+        printf("FAIL\n");
     }
     return error_code;
 }
