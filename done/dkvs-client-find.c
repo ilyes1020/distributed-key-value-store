@@ -5,6 +5,7 @@
 #include "config.h"
 #include "network.h"
 #include "args.h"
+#include "util.h"
 #include <stdlib.h>
 
 int cli_client_find(client_t *client, int argc, char **argv){
@@ -15,8 +16,7 @@ int cli_client_find(client_t *client, int argc, char **argv){
 
     // Validate the number of arguments
     if (argc != 2) {
-        printf("ERROR: Invalid command\n");
-        printf("[+ help text]\n");
+        printf("FAIL\n");
         return ERR_INVALID_COMMAND;
     }
 
@@ -30,7 +30,6 @@ int cli_client_find(client_t *client, int argc, char **argv){
     int error_code = network_get(client, argv[0], &value1);
     if (error_code != ERR_NONE) {
         printf("FAIL\n");
-        printf("ERROR: Not found\n[+ help text]\n");
         return error_code;
     }
 
@@ -40,12 +39,11 @@ int cli_client_find(client_t *client, int argc, char **argv){
     if (error_code != ERR_NONE) {
         free(value1); // free value1 allocated by network_get in case of failure
         printf("FAIL\n");
-        printf("ERROR: Not found\n[+ help text]\n");
         return error_code;
     }
 
-    // Find the position of value2 within value1 using strstr.
-    char *found_pos = strstr(value1, value2);
+    // Find the position of value2 within value1 using strnstr.
+    char *found_pos = strnstr(value1, value2, strlen(value1));
 
     // the position within the first value is 
     // the pointer to the substring minus the pointer to the first value
