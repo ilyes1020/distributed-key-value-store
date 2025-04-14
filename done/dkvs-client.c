@@ -38,7 +38,10 @@ int help(client_t *client _unused, int argc _unused, char **argv _unused);
 static struct command_mapping commands[] = {
     { "help"  , help             , 0                                      , -1, INT_MAX },
     { "get"   , cli_client_get   , TOTAL_SERVERS | GET_NEEDED             ,  1, 1},
-    { "put"   , cli_client_put   , TOTAL_SERVERS | PUT_NEEDED             ,  2, 2}
+    { "put"   , cli_client_put   , TOTAL_SERVERS | PUT_NEEDED             ,  2, 2},
+    { "cat"   , cli_client_cat   , TOTAL_SERVERS | GET_NEEDED | PUT_NEEDED,  2, INT_MAX },
+    { "substr", cli_client_substr, TOTAL_SERVERS | GET_NEEDED | PUT_NEEDED,  4, 4},
+    { "find"  , cli_client_find  , TOTAL_SERVERS | GET_NEEDED             ,  2, 2}
 };
 
 // ======================================================================
