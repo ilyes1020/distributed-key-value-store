@@ -3,15 +3,6 @@
 #include "util.h"
 #include <stdlib.h>
 #include <string.h>
-#include <math.h>
-
-int max_of_two(int a, int b) {
-    return (a > b) ? a : b;
-}
-
-int min_of_two(int a, int b) {
-    return (a < b) ? a : b;
-}
 
 int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_argv) {
     // Check for NULL parameters
@@ -106,7 +97,7 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
 
     // If -n flag not declared, but -r or -w declared, we take the max between r and w
     if (n_flag_value == 0 && (r_flag_value != 0 || w_flag_value != 0)) {
-        args->total_servers = max_of_two(args->get_needed, args->put_needed);
+        args->total_servers = MAX(args->get_needed, args->put_needed);
     }
     // If no option is given, total_servers default
     else if (n_flag_value == 0 && r_flag_value == 0 && w_flag_value == 0) {
@@ -114,11 +105,11 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
     }
 
     if (w_flag_value == 0) {
-        args->put_needed = min_of_two(args->total_servers, DKVS_DEFAULT_W);
+        args->put_needed = MIN(args->total_servers, DKVS_DEFAULT_W);
     }
 
     if (r_flag_value == 0) {
-        args->get_needed = min_of_two(args->total_servers, DKVS_DEFAULT_R);
+        args->get_needed = MIN(args->total_servers, DKVS_DEFAULT_R);
     }
 
     // Set *rem_argv to point to the first positional argument (or to the end if none)
