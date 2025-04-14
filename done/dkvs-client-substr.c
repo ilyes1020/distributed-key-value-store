@@ -32,7 +32,10 @@ int cli_client_substr(client_t *client, int argc, char **argv) {
     // Determine if the position is negative.
     int pos_negative = (argv[1][0] == '-');
     errno = 0;
-    // Parse the numeric part of the position.
+    
+    // Parse the numeric part of the position,
+    // using the fact that argv[1] + 1 is a pointer that skips the "-".
+    // If the position is negative, we get the absolute value of the position, after the "-".
     uint64_t pos_val = atouint64(pos_negative ? argv[1] + 1 : argv[1]);
     if (errno == ERANGE) {
         printf("FAIL\n");
