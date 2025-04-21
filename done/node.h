@@ -17,7 +17,9 @@
  * @brief node data structure
  */
 typedef struct node {
-    const char* addr; 
+    const char* addr;
+    uint16_t port;
+    unsigned char sha[SHA224_DIGEST_LENGTH];
 } node_t;
 
 /**
