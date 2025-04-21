@@ -152,7 +152,14 @@ rollback:
 
 
 void node_list_sort(node_list_t *list, int (*comparator)(const node_t *, const node_t *)){
-    
-
+    if (list == NULL || list->nodes == NULL || comparator == NULL) {
+        return;
+    }
+    qsort(
+        list->nodes, 
+        list->size, 
+        sizeof(node_t),
+        (int (*)(const void*, const void*))comparator
+    );
 }
 
