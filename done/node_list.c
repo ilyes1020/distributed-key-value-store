@@ -24,8 +24,9 @@ int node_list_add(node_list_t *list, node_t node){
         list->nodes = new_nodes;
         list->capacity = new_capacity;
     }
+
     list->nodes[list->size++] = node;
-    
+
     return ERR_NONE;
 }
 
@@ -34,11 +35,9 @@ void node_list_free(node_list_t *list){
     {
         return;
     }
-    for (size_t i = 0; i < list->size; i++)
-    {
-        free(list->nodes[i].addr);
+    for (size_t i = 0; i < list->size; i++) {
+        node_end(&list->nodes[i]);
     }
-    
     free(list->nodes);
     list->nodes = NULL; 
     list->capacity = 0;
@@ -49,7 +48,10 @@ int get_nodes(node_list_t *nodes) {
     if (nodes == NULL) {
         return ERR_INVALID_ARGUMENT;
     }
-    node_list_t temp = { .nodes = NULL, .size = 0, .capacity = 0 };
+
+    nodes->nodes = NULL;
+    nodes->capacity = 0;
+    nodes->size = 0;
 
     FILE *file = fopen(DKVS_SERVERS_LIST_FILENAME, "r");
     if (file == NULL) {
@@ -64,7 +66,7 @@ int get_nodes(node_list_t *nodes) {
         int ret = fscanf(file, "%15s %5s %20s", ip_buf, port_buf, count_buf);
         if (ret == EOF) {
             if (feof(file)) {
-                break;  // End of file reached successfully
+                break;
             } else {
                 fclose(file);
                 return ERR_IO;
@@ -91,7 +93,7 @@ int get_nodes(node_list_t *nodes) {
             return ERR_INVALID_CONFIG;
         }
         errno = 0;
-        uint64_t count = atouint64(count_buf);
+        n_nodes = atouint64(count_buf);
         if (errno == ERANGE || n_nodes == 0) {
             fclose(file);
             return ERR_INVALID_CONFIG;
@@ -99,39 +101,23 @@ int get_nodes(node_list_t *nodes) {
         
         // Add each node
         for (size_t id = 1; id <= n_nodes; id++) {
-            char *ip_dup = strdup(ip_buf);
-            if (ip_dup == NULL) {
-                fclose(file);
-                goto rollback;
-            }
 
             node_t node;
-            int err = node_init(&node, ip_dup, port, id);
+            int err = node_init(&node, ip_buf, port, id);
             if (err != ERR_NONE) {
-                free(ip_dup);
                 fclose(file);
-                goto rollback;
+                return err;
             }
 
-            err = node_list_add(&temp, node);
+            err = node_list_add(nodes, node);
             if (err != ERR_NONE) {
-                free(ip_dup);
                 fclose(file);
-                goto rollback;
+                return err;
             }
         }
     }
     fclose(file);
-    *nodes = temp;
     return ERR_NONE;
-
-rollback:
-    // Free all nodes in the temporary list
-    for (size_t i = 0; i < temp.size; i++) {
-        free(temp.nodes[i].addr);
-    }
-    free(temp.nodes);
-    return ERR_OUT_OF_MEMORY;
 }
 
 
