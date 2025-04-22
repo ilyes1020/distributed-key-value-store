@@ -85,7 +85,7 @@ int get_nodes(node_list_t *nodes) {
         
         // Check wether port and count satisfy the conventions (strictly positive) //
         errno = 0;
-        uint16_t port = atouint16(port_buf);
+        port = atouint16(port_buf);
         if (errno == ERANGE || port == 0) {
             fclose(file);
             return ERR_INVALID_CONFIG;
