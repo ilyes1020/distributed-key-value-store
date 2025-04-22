@@ -1,6 +1,7 @@
 #include "ring.h"
-#include <stdlib.h>
 #include "node_list.h"
+#include <stdlib.h>
+#include <string.h>
 
 int ring_init(ring_t *ring){
     if (ring == NULL)
