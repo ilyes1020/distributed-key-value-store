@@ -1,4 +1,5 @@
 #include "node.h"
+#include <string.h>
 
 
 int node_init(node_t *node, const char *ip, uint16_t port, size_t node_id){
