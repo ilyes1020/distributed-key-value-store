@@ -24,8 +24,16 @@ int node_list_add(node_list_t *list, node_t node){
         list->nodes = new_nodes;
         list->capacity = new_capacity;
     }
+    node_t node_cpy;
+    char *addr_dup = strdup(node.addr);
+    if (addr_dup == NULL) {
+        return ERR_OUT_OF_MEMORY;
+    }
+    node_cpy.addr = addr_dup;
+    node_cpy.port = node.port;
+    memcpy(node_cpy.sha, node.sha, SHA_DIGEST_LENGTH);
 
-    list->nodes[list->size++] = node;
+    list->nodes[list->size++] = node_cpy;
 
     return ERR_NONE;
 }
@@ -36,7 +44,7 @@ void node_list_free(node_list_t *list){
         return;
     }
     for (size_t i = 0; i < list->size; i++) {
-        node_end(&list->nodes[i]);
+        free(list->nodes[i].addr);
     }
     free(list->nodes);
     list->nodes = NULL; 

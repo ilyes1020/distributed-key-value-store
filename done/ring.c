@@ -60,19 +60,8 @@ int ring_get_nodes_for_key(const ring_t* ring, node_list_t* list, size_t wanted_
             }
         }
 
-        if (!already_present) {
-            // Deep copy of the extracted node to keep consistency accross the project
-            node_t node;
-            char *addr_dup = strdup(candidate->addr);
-            if (addr_dup == NULL) {
-                return ERR_OUT_OF_MEMORY;
-            }
-            node.addr = addr_dup;
-            node.port = candidate->port;
-            memcpy(node.sha, candidate->sha, SHA_DIGEST_LENGTH);
-            
-            // Add the copied node to the output list
-            int error_code = node_list_add(list, node);
+        if (!already_present) {                    
+            int error_code = node_list_add(list, *candidate);
             if (error_code != ERR_NONE)
             {
                 return error_code;
