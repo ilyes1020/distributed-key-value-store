@@ -7,7 +7,7 @@ int node_init(node_t *node, const char *ip, uint16_t port, size_t node_id){
     if (node == NULL || ip == NULL) {
         return ERR_INVALID_ARGUMENT;
     }
-    node->addr = strdup(ip);
+    node->addr = (char*) ip;
     if (node->addr == NULL)
     {
         return ERR_OUT_OF_MEMORY;
@@ -24,12 +24,7 @@ int node_init(node_t *node, const char *ip, uint16_t port, size_t node_id){
 }
 
 void node_end(node_t *node){
-    if (node == NULL)
-    {
-        return;
-    }
-    free(node->addr);
-    node->addr = NULL;
+    return;
 }
 
 int node_cmp_sha(const node_t *first, const node_t *second){
