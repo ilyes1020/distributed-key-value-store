@@ -21,7 +21,7 @@ void node_end(node_t *node){
 }
 
 int node_cmp_sha(const node_t *first, const node_t *second){
-    return memcmp(first->sha, second->sha, SHA224_DIGEST_LENGTH);
+    return memcmp(first->sha, second->sha, SHA_DIGEST_LENGTH);
 }
 
 int node_cmp_server_addr(const node_t *first, const node_t *second){
