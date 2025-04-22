@@ -30,35 +30,19 @@ int node_list_add(node_list_t *list, node_t node){
 }
 
 void node_list_free(node_list_t *list){
-    // for (size_t i = 0; i < list->size; i++)
-    // {
-    //     free(list->nodes[i].address);
-    // }
     if (list == NULL)
     {
         return;
+    }
+    for (size_t i = 0; i < list->size; i++)
+    {
+        free(list->nodes[i].addr);
     }
     
     free(list->nodes);
     list->nodes = NULL; 
     list->capacity = 0;
     list->size = 0;
-}
-
-int get_nodes(node_list_t *nodes) {
-    if (nodes == NULL) {
-        return ERR_INVALID_ARGUMENT;
-    }
-
-    size_t DKVS_DEFAULT_ID = 0;    // Unused for now
-
-    node_t node;
-    int err = node_init(&node, DKVS_DEFAULT_IP, DKVS_DEFAULT_PORT, DKVS_DEFAULT_ID);
-    if (err != ERR_NONE) {
-        return err;
-    }
-
-    return node_list_add(nodes, node);
 }
 
 int get_nodes(node_list_t *nodes) {
