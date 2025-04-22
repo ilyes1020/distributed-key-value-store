@@ -33,12 +33,12 @@ int ring_get_nodes_for_key(const ring_t* ring, node_list_t* list, size_t wanted_
 
     // Compute SHA-1 of the key
     unsigned char key_sha[SHA_DIGEST_LENGTH];
-    SHA1(key, strlen(key), key_sha);
+    SHA1((const unsigned char*) key, strlen(key), key_sha);
 
     // Find first node such that node.sha ≥ key_sha
     size_t start_index = 0;
     for (size_t i = 0; i < ring->size; i++) {
-        if (node_cmp_sha(ring->nodes[i].sha, key_sha) >= 0) {
+        if (memcmp(ring->nodes[i].sha, key_sha, SHA_DIGEST_LENGTH) >= 0) {
             start_index = i;
             break;
         }
@@ -64,7 +64,6 @@ int ring_get_nodes_for_key(const ring_t* ring, node_list_t* list, size_t wanted_
             int error_code = node_list_add(list, *candidate);
             if (error_code != ERR_NONE)
             {
-                node_list_free(list);
                 return error_code;
             }
             added++;
