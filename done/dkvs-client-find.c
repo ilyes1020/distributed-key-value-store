@@ -45,7 +45,7 @@ int cli_client_find(client_t *client, int argc, char **argv){
     // Find the position of value2 within value1 using strnstr.
     char *found_pos = strnstr(value1, value2, strlen(value1));
 
-    // the position within the first value is 
+    // The position within the first value is 
     // the pointer to the substring minus the pointer to the first value
     int position = found_pos ? (int)(found_pos - value1) : -1;
     
