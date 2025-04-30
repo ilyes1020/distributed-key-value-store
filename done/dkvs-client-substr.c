@@ -8,7 +8,7 @@
 #include "config.h"
 #include "network.h"
 #include "args.h"
-#include "util.h"  // for atouintN()
+#include "util.h"  // for atouint64()
 
 int cli_client_substr(client_t *client, int argc, char **argv) {
     // We assume argv has already been trimmed (only arguments after the "--")
