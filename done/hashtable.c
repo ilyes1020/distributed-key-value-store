@@ -25,92 +25,79 @@ typedef struct bucket
  */
 bucket_t* create_bucket(dkvs_const_key_t key, dkvs_const_value_t value);
 
-
-/**
- * @brief Construct a hash-table of the given size.
- * 
- * @param size The number of buckets in the new hash table
- * @return The newly allocated hash table
- */
 Htable_t* Htable_construct(size_t size) {
+
+    // Allocate an Htable_t
     Htable_t* table = malloc(sizeof(Htable_t));
     if (table != NULL)
     {   
-        
-        // allocate space for the list of buckets pointers
+        // Allocate space for the list of buckets pointers
         bucket_t** buckets = calloc(size, sizeof(bucket_t*));
         
         if (buckets == NULL) {
-            // allocation failed
+            // Allocation failed, we free
             free(table);
             return NULL;
         }
-        
-        // set the size
+        // Set the size
         table->size = size;
-        // set the dynamic array of buckets
+        // Set the dynamic array of buckets
         table->buckets = buckets;
     }
     return table;  
 };
 
-
-
-/**
- * @brief Free the given hash-table pointer (as well as its content).
- * This pointer is assigne to NULL.
- * @param p_table the hash-table pointer to free (passed by reference)
- */
 void Htable_free(Htable_t** p_table){
+    // Validate input arguments
     if (p_table == NULL || *p_table == NULL) {
         return;
     }
     
+    // Free the content of the hashtable
     Htable_free_content(*p_table);
+    // Free the table struct itself
     free(*p_table);
+    // Set its pointer to NULL
     *p_table = NULL;
 }
 
-/**
- * @brief Free the content of the given hash table
- * @param table The hash table to free (passed by reference)
- */
 void Htable_free_content(Htable_t* table){
-    if (table == NULL){
+
+    // Validate the input argument
+    if (table == NULL) {
         return;
     }
-    for (size_t i = 0; i < table->size; i++)
-    {
+    // For each bucket index, walk the linked list and free everything
+    for (size_t i = 0; i < table->size; i++) {
+
+        // Free all buckets in the linked list of buckets
         bucket_t* current = table->buckets[i];
-        while (current != NULL)
-        {
+        while (current != NULL) {
             kv_pair_free(current->pair);
             bucket_t* next = current->next;
             free(current);
             current = next;
         }
     }
+
+    // Free the dynamic array of bucket pointer
     free(table->buckets);
 }
+
 
 void kv_pair_free(kv_pair_t* kv){
     if (kv == NULL)
     {
         return;
     }
-    
+    // Free the key
     free(kv->key);
+    // Free the value
     free(kv->value);
+    // Free the kv_pair struct
     free(kv);
 }
 
-/**
- * @brief Add a key-value pair to hash-table
- * @param table The table where to add
- * @param key The key to which the value should be associated
- * @param value The value to be added
- * @return 0 on success; error code on error (see error.h)
- */
 int Htable_add_value(Htable_t* table, dkvs_const_key_t key, dkvs_const_value_t value) {
 
     //==================== ARGUMENT CHECK ====================//
@@ -166,12 +153,6 @@ int Htable_add_value(Htable_t* table, dkvs_const_key_t key, dkvs_const_value_t v
         return ERR_NONE;
 }
 
-/**
- * @brief Get a value for a given in the given hash-table.
- * @param table The table where to get.
- * @param key The key associated to the wanted value.
- * @return The associated value.
- */
 dkvs_value_t Htable_get_value(const Htable_t* table, dkvs_const_key_t key){
     if (table == NULL)
     {
