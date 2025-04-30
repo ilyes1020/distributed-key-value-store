@@ -33,7 +33,7 @@ struct command_mapping {
     int max_argc;
 };
 
-// commands mapping
+// Commands mapping
 int help(client_t *client _unused, int argc _unused, char **argv _unused);
 static struct command_mapping commands[] = {
     { "help"  , help             , 0                                      , -1, INT_MAX },
