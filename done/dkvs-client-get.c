@@ -1,35 +1,48 @@
 #include "dkvs-client-cmds.h"
 #include "error.h"
-#include <string.h>
 #include "client.h"
 #include "config.h"
 #include "network.h"
 #include "args.h"
+#include <string.h>
 #include <stdlib.h>
 
-int cli_client_get(client_t *client, int argc, char **argv){
-    if (client == NULL ||
-        argv == NULL ||
-        argc > 1 ||
-        strlen(argv[0]) > MAX_MSG_ELEM_SIZE)
+int cli_client_get(client_t *client, int argc, char **argv)
+{
+    // Validate input parameters
+    if (client == NULL || argv == NULL)
     {
-        return ERR_INVALID_ARGUMENT;
+        return ERR_INVALID_ARGUMENT; // Invalid client or argument array
     }
 
+    // Ensure only one argument is provided and its length is within limits
+    if (argc > 1 || (argc > 0 && strlen(argv[0]) > MAX_MSG_ELEM_SIZE))
+    {
+        return ERR_INVALID_ARGUMENT; // Too many arguments or argument too long
+    }
+
+    // If no arguments are provided, return success (nothing to do)
     if (argc == 0)
     {
         return ERR_NONE;
     }
-    
+
+    // Initialize value to store the result of the get
     dkvs_value_t value = NULL;
-    int error_code = network_get(client, argv[0], &value); 
-    if (error_code == ERR_NONE){
-        printf("OK ");
-        printf("%s\n", value);
+
+    // Perform the network get
+    int error_code = network_get(client, argv[0], &value);
+
+    // Handle the result of the get
+    if (error_code == ERR_NONE) {
+        printf("OK ");         // Indicate success
+        printf("%s\n", value); // Print the retrieved value
+        free(value); // Free the memory allocated by network_get
     }
-    else{
-        printf("FAIL\n");
+    else {
+        printf("FAIL\n"); // Indicate failure
     }
-    free(value); // free the memory allocated by network_get()
+    
+    // Return the error code from network_get
     return error_code;
 }
