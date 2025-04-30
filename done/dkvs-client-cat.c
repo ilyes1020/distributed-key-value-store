@@ -1,10 +1,10 @@
 #include "dkvs-client-cmds.h"
 #include "error.h"
-#include <string.h>
 #include "client.h"
 #include "config.h"
 #include "network.h"
 #include "args.h"
+#include <string.h>
 #include <stdlib.h>
 
 int cli_client_cat(client_t *client, int argc, char **argv) {
@@ -26,7 +26,7 @@ int cli_client_cat(client_t *client, int argc, char **argv) {
         }
     }
 
-    char concat[MAX_MSG_ELEM_SIZE] = {0}; // Initialize concat to avoid garbage values
+    char concat[MAX_MSG_ELEM_SIZE] = {0}; // Initialize buffer to contain the concatenated value
     for (size_t i = 0; i < argc - 1; i++) {
         // Fetch the value for the key at pos i
         dkvs_value_t value = NULL;
@@ -38,7 +38,7 @@ int cli_client_cat(client_t *client, int argc, char **argv) {
 
         // Check that concatenating this value will not exceed MAX_MSG_ELEM_SIZE.
         if (strlen(concat) + strlen(value) >= MAX_MSG_ELEM_SIZE) {
-            free(value); // Free the allocated memory before returning
+            free(value); // Free the memory allocated by network_get before returning
             return ERR_INVALID_ARGUMENT;
         }
 
