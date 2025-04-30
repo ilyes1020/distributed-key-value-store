@@ -66,29 +66,49 @@ int get_nodes(node_list_t *nodes) {
         return ERR_IO;
     }
 
+    int b1, b2, b3, b4;
     char ip_buf[16];
     char port_buf[6];
     char count_buf[21];
 
     while (1) {
-        int ret = fscanf(file, "%15s %5s %20s", ip_buf, port_buf, count_buf);
+        int ret = fscanf(file, "%d.%d.%d.%d %5s %20s", &b1, &b2, &b3, &b4, port_buf, count_buf);
         if (ret == EOF) {
             if (feof(file)) {
                 break;
             } else {
                 fclose(file);
+                node_list_free(nodes);
                 return ERR_IO;
             }
         }
-        if (ret != 3) {
+        if (ret != 6) {
             fclose(file);
+            node_list_free(nodes);
             return ERR_INVALID_CONFIG;
         }
+
         // Reject negative numbers
         if (port_buf[0] == '-' || count_buf[0] == '-') {
             fclose(file);
+            node_list_free(nodes);
             return ERR_INVALID_CONFIG;
         }
+
+        // Each IP component must be between 0 and 255
+        if (b1 < 0 || b1 > 255 ||
+            b2 < 0 || b2 > 255 ||
+            b3 < 0 || b3 > 255 ||
+            b4 < 0 || b4 > 255 ) {
+            fclose(file);
+            node_list_free(nodes);
+            return ERR_INVALID_CONFIG;
+        }
+        
+        // Reconstruct the string to pass to node_init
+        snprintf(ip_buf, sizeof(ip_buf), "%d.%d.%d.%d", b1, b2, b3, b4);
+        
+
         // Parse port and node count
         uint16_t port;
         size_t n_nodes;
@@ -98,12 +118,14 @@ int get_nodes(node_list_t *nodes) {
         port = atouint16(port_buf);
         if (errno == ERANGE || port == 0) {
             fclose(file);
+            node_list_free(nodes);
             return ERR_INVALID_CONFIG;
         }
         errno = 0;
         n_nodes = atouint64(count_buf);
         if (errno == ERANGE || n_nodes == 0) {
             fclose(file);
+            node_list_free(nodes);
             return ERR_INVALID_CONFIG;
         }
         
@@ -114,12 +136,14 @@ int get_nodes(node_list_t *nodes) {
             int err = node_init(&node, ip_buf, port, id);
             if (err != ERR_NONE) {
                 fclose(file);
+                node_list_free(nodes);
                 return err;
             }
 
             err = node_list_add(nodes, node);
             if (err != ERR_NONE) {
                 fclose(file);
+                node_list_free(nodes);
                 return err;
             }
         }
