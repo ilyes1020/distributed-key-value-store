@@ -10,32 +10,41 @@
 #include <string.h>
 
 int node_list_add(node_list_t *list, node_t node){
-    if (list == NULL || node.addr == NULL)
-    {
+
+    // Validate input arguments
+    if (list == NULL || node.addr == NULL) {
         return ERR_INVALID_ARGUMENT;
     }
 
-    // Increase capacity if needed
+    //=============== Increase capacity if needed ===============//
     if (list->size + 1 > list->capacity) {
+        
+        // Initialize the capacity to 1, and each time we need more capacity, we double it
         size_t new_capacity = list->capacity == 0 ? 1 : list->capacity * 2;
+
+        // Realloc the node array to the new capacity
         node_t* new_nodes = realloc(list->nodes, new_capacity * sizeof(node_t));
         if (new_nodes == NULL) {
             return ERR_OUT_OF_MEMORY;
         }
+
+        // Update the node_list 
         list->nodes = new_nodes;
         list->capacity = new_capacity;
     }
 
-    // Copy the node
+    //=============== Copy the node that we want to add and add the copy to the list ===============//
     node_t node_cpy;
     char *addr_dup = strdup(node.addr);
     if (addr_dup == NULL) {
         return ERR_OUT_OF_MEMORY;
     }
+    // Deep copy
     node_cpy.addr = addr_dup;
     node_cpy.port = node.port;
     memcpy(node_cpy.sha, node.sha, SHA_DIGEST_LENGTH);
 
+    // Add the new node and increment the size
     list->nodes[list->size++] = node_cpy;
 
     return ERR_NONE;
@@ -50,6 +59,8 @@ void node_list_free(node_list_t *list){
     for (size_t i = 0; i < list->size; i++) {
         free(list->nodes[i].addr);
     }
+
+    // Free the node array
     free(list->nodes);
     list->nodes = NULL; 
     list->capacity = 0;
@@ -57,19 +68,24 @@ void node_list_free(node_list_t *list){
 }
 
 int get_nodes(node_list_t *nodes) {
+
+    // Validate input arguments
     if (nodes == NULL) {
         return ERR_INVALID_ARGUMENT;
     }
 
+    // Initialize the node_list_t
     nodes->nodes = NULL;
     nodes->capacity = 0;
     nodes->size = 0;
 
+    // Open the file in read-only mode
     FILE *file = fopen(DKVS_SERVERS_LIST_FILENAME, "r");
     if (file == NULL) {
         return ERR_IO;
     }
 
+    // Initialize buffers
     int b1, b2, b3, b4;
     char ip_buf[16];
     char port_buf[6];
@@ -120,7 +136,7 @@ int get_nodes(node_list_t *nodes) {
         uint16_t port;
         size_t n_nodes;
         
-        // Check wether port and count satisfy the conventions (strictly positive) //
+        // Check wether port and count satisfy the conventions (strictly positive)
         errno = 0;
         port = atouint16(port_buf);
         if (errno == ERANGE || port == 0) {
@@ -136,7 +152,7 @@ int get_nodes(node_list_t *nodes) {
             return ERR_INVALID_CONFIG;
         }
         
-        // Add each node for each id
+        // Add each node to the node_list_t with an increasing ID
         for (size_t id = 1; id <= n_nodes; id++) {
 
             node_t node;
@@ -161,9 +177,12 @@ int get_nodes(node_list_t *nodes) {
 
 
 void node_list_sort(node_list_t *list, int (*comparator)(const node_t *, const node_t *)){
+    // Validate input arguments
     if (list == NULL || list->nodes == NULL || comparator == NULL) {
         return;
     }
+
+    // Use quick sort to sort the nodes
     qsort(
         list->nodes, 
         list->size, 
