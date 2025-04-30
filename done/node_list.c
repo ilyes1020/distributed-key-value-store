@@ -15,6 +15,7 @@ int node_list_add(node_list_t *list, node_t node){
         return ERR_INVALID_ARGUMENT;
     }
 
+    // Increase capacity if needed
     if (list->size + 1 > list->capacity) {
         size_t new_capacity = list->capacity == 0 ? 1 : list->capacity * 2;
         node_t* new_nodes = realloc(list->nodes, new_capacity * sizeof(node_t));
@@ -24,6 +25,8 @@ int node_list_add(node_list_t *list, node_t node){
         list->nodes = new_nodes;
         list->capacity = new_capacity;
     }
+
+    // Copy the node
     node_t node_cpy;
     char *addr_dup = strdup(node.addr);
     if (addr_dup == NULL) {
@@ -43,6 +46,7 @@ void node_list_free(node_list_t *list){
     {
         return;
     }
+    // Free each node's allocated address
     for (size_t i = 0; i < list->size; i++) {
         free(list->nodes[i].addr);
     }
@@ -71,6 +75,7 @@ int get_nodes(node_list_t *nodes) {
     char port_buf[6];
     char count_buf[21];
 
+    // Read one line at a time, and initialize a node for each line if correctly formatted
     while (1) {
         int ret = fscanf(file, "%d.%d.%d.%d %5s %20s", &b1, &b2, &b3, &b4, port_buf, count_buf);
         if (ret == EOF) {
@@ -82,6 +87,8 @@ int get_nodes(node_list_t *nodes) {
                 return ERR_IO;
             }
         }
+
+        // Handle wrong formats in a line
         if (ret != 6) {
             fclose(file);
             node_list_free(nodes);
@@ -129,7 +136,7 @@ int get_nodes(node_list_t *nodes) {
             return ERR_INVALID_CONFIG;
         }
         
-        // Add each node
+        // Add each node for each id
         for (size_t id = 1; id <= n_nodes; id++) {
 
             node_t node;
