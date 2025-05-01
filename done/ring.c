@@ -4,29 +4,35 @@
 #include <string.h>
 
 int ring_init(ring_t *ring){
-    if (ring == NULL)
-    {
+    // Validate input arguments
+    if (ring == NULL) {
         return ERR_INVALID_ARGUMENT;
     }
+
+    // Initialize the ring with get_nodes
     int error_code = get_nodes(ring);
-    if (error_code != ERR_NONE)
-    {
+    if (error_code != ERR_NONE) {
         return error_code;
     }
+
+    // Sort the node list using the SHA-based comparison function
     node_list_sort(ring, node_cmp_sha);
     
     return ERR_NONE;
 }
 
 void ring_free(ring_t *ring){
-    if (ring == NULL)
-    {   
+    // Check for null input to avoid undefined behavior
+    if (ring == NULL) {   
         return;
     }
+
+    // Simply clean up all memory used by the underlying node list
     node_list_free(ring);
 }
 
 int ring_get_nodes_for_key(const ring_t* ring, node_list_t* list, size_t wanted_list_size, dkvs_key_t key) {
+    // Validate input arguments
     if (ring == NULL || list == NULL || key == NULL || wanted_list_size == 0) {
         return ERR_INVALID_ARGUMENT;
     }
@@ -60,10 +66,10 @@ int ring_get_nodes_for_key(const ring_t* ring, node_list_t* list, size_t wanted_
             }
         }
 
+        // Add the node if not already added
         if (!already_present) {                    
             int error_code = node_list_add(list, *candidate);
-            if (error_code != ERR_NONE)
-            {
+            if (error_code != ERR_NONE) {
                 return error_code;
             }
             added++;
