@@ -9,6 +9,12 @@
 #include <stdlib.h>
 #include <string.h>
 
+#define IP_MAX_DIGIT    15   // 15 IP characters
+#define PORT_MAX_DIGIT  5    // 5 digits max (uint16_t < 2^16 - 1 = 65'535)
+#define COUNT_MAX_DIGIT 20   // 20 digits max (uint64_t < 2^64 - 1 ~= 1,8 * 10^19)
+
+#define IP_FORMAT "%d.%d.%d.%d %5s %20s" // Format used in fscanf to read the IP address, port and node count
+
 int node_list_add(node_list_t *list, node_t node){
 
     // Validate input arguments
@@ -87,13 +93,13 @@ int get_nodes(node_list_t *nodes) {
 
     // Initialize buffers
     int b1, b2, b3, b4;
-    char ip_buf[16];
-    char port_buf[6];
-    char count_buf[21];
+    char ip_buf[IP_MAX_DIGIT + 1];
+    char port_buf[PORT_MAX_DIGIT + 1];
+    char count_buf[COUNT_MAX_DIGIT + 1];
 
     // Read one line at a time, and initialize a node for each line if correctly formatted
     while (1) {
-        int ret = fscanf(file, "%d.%d.%d.%d %5s %20s", &b1, &b2, &b3, &b4, port_buf, count_buf);
+        int ret = fscanf(file, IP_FORMAT, &b1, &b2, &b3, &b4, port_buf, count_buf);
         if (ret == EOF) {
             if (feof(file)) {
                 break;
@@ -105,7 +111,7 @@ int get_nodes(node_list_t *nodes) {
         }
 
         // Handle wrong formats in a line
-        if (ret != 6) {
+        if (ret != 6) { // 4 for IP, 1 for port and 1 for count
             fclose(file);
             node_list_free(nodes);
             return ERR_INVALID_CONFIG;
