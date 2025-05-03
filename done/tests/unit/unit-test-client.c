@@ -297,6 +297,13 @@ Suite *client_suite(void)
 
     s = suite_create("Client init/end");
 
+    Add_Test(s, test_stops_at_ddash);
+    Add_Test(s, test_N_only);
+    Add_Test(s, test_expect_flag);
+    Add_Test(s, test_flag_must_be_in_NRW);
+    Add_Test(s, test_W_cannot_surpass_N);
+    Add_Test(s, test_ignores_unwanted_flags);
+    Add_Test(s, test_N_clamps_defaults);
     Add_Test(s, test_init_null_args);
     Add_Test(s, test_end_null_args);
     Add_Test(s, test_all_args);
