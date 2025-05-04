@@ -19,15 +19,23 @@
 // ======================================================================
 int get_socket(time_t t)
 {
-    const int fd = -1;
+    // Use UDP protocole over IPv4
+    const int fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    if (fd == -1) {
+        return ERR_NETWORK;
+    }
 
     if (t > 0) {
         // Set receive timeout
         struct timeval timeout;
         zero_init_var(timeout);
-        // ...to be continued...
-    }
+        timeout.tv_sec = t;
 
+        if (setsockopt(fd, IPPROTO_UDP, SO_RCVTIMEO, &timeout, sizeof(timeout)) == -1) {
+            close(fd);
+            return ERR_NETWORK;
+        }
+    }
     return fd;
 }
 
