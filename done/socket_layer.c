@@ -48,8 +48,13 @@ int get_server_addr(const char *ip, uint16_t port,
 
     struct sockaddr_in server_addr;
     zero_init_var(server_addr);
+    
+    server_addr.sin_port = htons(port);
+    if (inet_pton(AF_INET, ip, &server_addr.sin_addr) != 1) {
+        return ERR_NETWORK;
+    }
 
-        // ...to be continued...
+    *p_server_addr = server_addr;
 
     return ERR_NONE;
 }
