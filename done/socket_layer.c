@@ -102,8 +102,12 @@ ssize_t udp_read(int socket, char *buf, size_t buflen,
 {
     M_REQUIRE_NON_NULL(buf);
 
-    // ...to be continued...
-    return ERR_NETWORK; // remove that line if needed
+    ssize_t bytes_read = recvfrom(socket, buf, buflen, 0, (struct sockaddr*) cli_addr, (socklen_t*) sizeof(*cli_addr));
+    if (bytes_read == -1) {
+        return ERR_NETWORK;
+    }
+    
+    return bytes_read;
 }
 
 /********************************************************************/
