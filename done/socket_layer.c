@@ -82,14 +82,16 @@ int udp_server_init(const char *ip, uint16_t port, time_t t)
     M_REQUIRE_NON_NULL(ip);
 
     // Create a socket
-    const int socket = -1; // to be modified
+    const int socket = get_socket(t);
     if (socket < 0) {
         perror("Error opening socket");
         return ERR_NETWORK;
     }
 
     // Bind the socket to the address
-    // ...to be continued...
+    if(bind_server(socket, ip, port) != ERR_NONE) {
+        return ERR_NETWORK;
+    }
 
     return socket;
 }
