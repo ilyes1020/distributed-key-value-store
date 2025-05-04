@@ -15,12 +15,14 @@
 #include <sys/types.h>
 #include <sys/time.h> // for struct timeval
 #include <unistd.h>
+#include <stdio.h>
+
 
 // ======================================================================
 int get_socket(time_t t)
 {
     // Use UDP protocole over IPv4
-    const int fd = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP);
+    const int fd = socket(AF_INET, SOCK_DGRAM, 0);
     if (fd == -1) {
         return ERR_NETWORK;
     }
@@ -30,8 +32,9 @@ int get_socket(time_t t)
         struct timeval timeout;
         zero_init_var(timeout);
         timeout.tv_sec = t;
+        timeout.tv_usec = 0;
 
-        if (setsockopt(fd, IPPROTO_UDP, SO_RCVTIMEO, &timeout, sizeof(timeout)) == -1) {
+        if (setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &timeout, sizeof(timeout)) == -1) {
             close(fd);
             return ERR_NETWORK;
         }
@@ -80,11 +83,9 @@ int bind_server(int socket, const char *ip, uint16_t port)
 int udp_server_init(const char *ip, uint16_t port, time_t t)
 {
     M_REQUIRE_NON_NULL(ip);
-
     // Create a socket
     const int socket = get_socket(t);
     if (socket < 0) {
-        perror("Error opening socket");
         return ERR_NETWORK;
     }
 
@@ -113,7 +114,7 @@ ssize_t udp_send(int socket, const char *response, size_t response_len,
 {
     M_REQUIRE_NON_NULL(response);
 
-    const ssize_t res = sendto(socket, response, response_len, 0, (struct sockaddr*) cli_addr, (socklen_t*) sizeof(*cli_addr));
+    const ssize_t res = sendto(socket, response, response_len, 0, (struct sockaddr*) cli_addr, (socklen_t) sizeof(*cli_addr));
 
     return res < 0 ? ERR_NETWORK : res;
 }
