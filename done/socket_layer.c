@@ -64,11 +64,16 @@ int bind_server(int socket, const char *ip, uint16_t port)
 {
     struct sockaddr_in server_addr;
     zero_init_var(server_addr);
+    
+    if (get_server_addr(ip, port, &server_addr) != ERR_NONE) {
+        return ERR_NETWORK;
+    }
 
-    int err = ERR_NONE;
-    // ...to be continued...
+    if (bind(socket,(struct sockaddr*) &server_addr, sizeof(server_addr)) == -1) {
+        return ERR_NETWORK;
+    }
 
-    return err;
+    return ERR_NONE;
 }
 
 // ======================================================================
