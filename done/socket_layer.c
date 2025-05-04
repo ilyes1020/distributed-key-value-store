@@ -89,7 +89,7 @@ int udp_server_init(const char *ip, uint16_t port, time_t t)
     }
 
     // Bind the socket to the address
-    if(bind_server(socket, ip, port) != ERR_NONE) {
+    if (bind_server(socket, ip, port) != ERR_NONE) {
         return ERR_NETWORK;
     }
 
@@ -103,11 +103,8 @@ ssize_t udp_read(int socket, char *buf, size_t buflen,
     M_REQUIRE_NON_NULL(buf);
 
     ssize_t bytes_read = recvfrom(socket, buf, buflen, 0, (struct sockaddr*) cli_addr, (socklen_t*) sizeof(*cli_addr));
-    if (bytes_read == -1) {
-        return ERR_NETWORK;
-    }
     
-    return bytes_read;
+    return bytes_read < 0 ? ERR_NETWORK : bytes_read;
 }
 
 /********************************************************************/
@@ -116,7 +113,7 @@ ssize_t udp_send(int socket, const char *response, size_t response_len,
 {
     M_REQUIRE_NON_NULL(response);
 
-    const ssize_t res = -1; // to be modified
+    const ssize_t res = sendto(socket, response, response_len, 0, (struct sockaddr*) cli_addr, (socklen_t*) sizeof(*cli_addr));
 
     return res < 0 ? ERR_NETWORK : res;
 }
