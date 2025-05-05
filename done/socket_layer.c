@@ -52,6 +52,7 @@ int get_server_addr(const char *ip, uint16_t port,
     struct sockaddr_in server_addr;
     zero_init_var(server_addr);
     
+    server_addr.sin_family = AF_INET; // IPv4
     server_addr.sin_port = htons(port);
     if (inet_pton(AF_INET, ip, &server_addr.sin_addr) != 1) {
         return ERR_NETWORK;
@@ -73,9 +74,9 @@ int bind_server(int socket, const char *ip, uint16_t port)
     }
 
     if (bind(socket,(struct sockaddr*) &server_addr, sizeof(server_addr)) == -1) {
+        perror("bind");
         return ERR_NETWORK;
     }
-
     return ERR_NONE;
 }
 
