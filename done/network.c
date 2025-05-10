@@ -6,6 +6,7 @@
 
 #include "network.h"
 #include "error.h"
+#include "ring.h"
 
 #ifdef DEBUG
 // for INET address printing (inet_ntoa(() and ntohs())
@@ -33,6 +34,8 @@ static int server_get_send(int fd, struct sockaddr_in server_addr, dkvs_const_ke
     debug_printf("server_get_send(): asking for key \"%s\" to %s:%d\n",
                  key, inet_ntoa(server_addr.sin_addr), ntohs(server_addr.sin_port));
     // to do WEEK 10...
+
+
     return ERR_NONE;
 }
 
@@ -54,7 +57,13 @@ int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
     M_REQUIRE_NON_NULL(value);
     if (strlen(key) > MAX_MSG_ELEM_SIZE) return ERR_INVALID_ARGUMENT;
 
-    // to do WEEK 10...
+    node_list_t* node_list; // Will be allocated by ring_get_nodes_for_key()
+    int err = ring_get_nodes_for_key(&client->ring, node_list, client->ring.size, key);
+    if (err != ERR_NONE) {
+        node_list_free(node_list);
+        return err;
+    }
+    
     return ERR_NETWORK;
 }
 
