@@ -9,6 +9,7 @@
 
 #include <netinet/in.h>
 #include <openssl/sha.h>
+#include <sys/socket.h>
 
 #include "hashtable.h"
 #include "error.h"
@@ -20,6 +21,7 @@ typedef struct node {
     char* addr;
     uint16_t port;
     unsigned char sha[SHA224_DIGEST_LENGTH];
+    struct sockaddr_in addr_s;
 } node_t;
 
 /**
