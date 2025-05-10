@@ -104,7 +104,8 @@ ssize_t udp_read(int socket, char *buf, size_t buflen,
 {
     M_REQUIRE_NON_NULL(buf);
 
-    ssize_t bytes_read = recvfrom(socket, buf, buflen, 0, (struct sockaddr*) cli_addr, (socklen_t*) sizeof(*cli_addr));
+    socklen_t addr_len = sizeof(*cli_addr);
+    ssize_t bytes_read = recvfrom(socket, buf, buflen, 0, (struct sockaddr*) cli_addr, &addr_len);
     
     return bytes_read < 0 ? ERR_NETWORK : bytes_read;
 }
@@ -115,7 +116,8 @@ ssize_t udp_send(int socket, const char *response, size_t response_len,
 {
     M_REQUIRE_NON_NULL(response);
 
-    const ssize_t res = sendto(socket, response, response_len, 0, (struct sockaddr*) cli_addr, (socklen_t) sizeof(*cli_addr));
+    socklen_t addr_len = sizeof(*cli_addr);
+    const ssize_t res = sendto(socket, response, response_len, 0, (const struct sockaddr*) cli_addr, addr_len);
 
     return res < 0 ? ERR_NETWORK : res;
 }
