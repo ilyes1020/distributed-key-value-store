@@ -54,13 +54,13 @@ int ring_get_nodes_for_key(const ring_t* ring, node_list_t* list, size_t wanted_
     size_t added = 0;
     for (size_t i = 0; added < wanted_list_size && i < ring->size ; i++) {
         size_t index = (start_index + i) % ring->size;
-        node_t* candidate = &ring->nodes[index];
+        node_t candidate = ring->nodes[index];
 
         // Check if the server (IP + port) is already in list
         int already_present = 0;
         for (size_t j = 0; j < list->size; ++j) {
-            node_t* visited = &list->nodes[j];
-            if (strcmp(visited->addr, candidate->addr) == 0 && visited->port == candidate->port) {
+            node_t visited = list->nodes[j];
+            if (memcmp(&(visited.addr_s), &(candidate.addr_s), sizeof(struct sockaddr_in))) {
                 already_present = 1;
                 break;
             }
@@ -68,7 +68,7 @@ int ring_get_nodes_for_key(const ring_t* ring, node_list_t* list, size_t wanted_
 
         // Add the node if not already added
         if (!already_present) {                    
-            int error_code = node_list_add(list, *candidate);
+            int error_code = node_list_add(list, candidate);
             if (error_code != ERR_NONE) {
                 return error_code;
             }
