@@ -19,11 +19,10 @@ int main(void) {
     
     while (1)
     {
-        char buffer[2048];
+        char received_msg[2048];
         struct sockaddr_in client_addr;
         
-        ssize_t bytes_read = udp_read(socket, buffer, 2048, &client_addr);
-
+        ssize_t bytes_read = udp_read(socket, received_msg, sizeof(received_msg), &client_addr);
         if (bytes_read < 0) {
             if (errno == EAGAIN || errno == EWOULDBLOCK) {
                 // harmless timeout
@@ -34,13 +33,16 @@ int main(void) {
             }
         }
 
-        buffer[bytes_read] = '\0';
+        
+        received_msg[bytes_read] = '\0';
 
-        printf("Received message from %s:%d: %s\n", inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port), buffer);
+        printf("Received message from %s:%d: %s\n", inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port), received_msg);
 
-        strcpy(buffer, "214");
-        udp_send(socket, buffer, strlen(buffer) + 1, &client_addr);
-        printf("Sending message to %s:%d: %s\n", inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port), buffer);
+        char msg_to_send[2048];
+
+        snprintf(msg_to_send, sizeof(msg_to_send), "Receiving ACK: %s", received_msg);
+        udp_send(socket, msg_to_send, strlen(msg_to_send) + 1, &client_addr);
+        printf("Sending message to %s:%d: %s\n", inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port), msg_to_send);
         
     }
 
