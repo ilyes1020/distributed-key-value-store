@@ -1,4 +1,5 @@
 #include "node.h"
+#include "socket_layer.h"
 #include <string.h>
 #include <stdlib.h>
 
@@ -22,6 +23,12 @@ int node_init(node_t *node, const char *ip, uint16_t port, size_t node_id){
     int len = snprintf(buf, sizeof(buf), "%s %hu %zu", ip, port, node_id);
     // Compute SHA1 of that string
     SHA1((const unsigned char*)buf, (size_t)len, node->sha);
+
+    int err = get_server_addr(ip, port, &(node->addr_s));
+    if ( err != ERR_NONE) {
+        return err;
+    }
+
     return ERR_NONE;
 }
 
