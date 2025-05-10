@@ -19,6 +19,7 @@
 typedef struct client {
     args_t args;
     ring_t ring;
+    int socket;
 }
 client_t;
 
