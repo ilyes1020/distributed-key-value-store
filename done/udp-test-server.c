@@ -6,6 +6,7 @@
 #include <arpa/inet.h>
 #include <string.h>
 #include <errno.h>
+#include <unistd.h>
 
 int main(void) {
     printf("Starting UDP server...\n");
@@ -46,6 +47,7 @@ int main(void) {
         
     }
 
+    close(socket);
     return 0;
 }
 
