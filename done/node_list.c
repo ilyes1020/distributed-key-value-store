@@ -8,6 +8,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <arpa/inet.h>
 
 #define IP_MAX_DIGIT    15   // 15 IP characters
 #define PORT_MAX_DIGIT  5    // 5 digits max (uint16_t < 2^16 - 1 = 65'535)
@@ -195,5 +196,20 @@ void node_list_sort(node_list_t *list, int (*comparator)(const node_t *, const n
         sizeof(node_t),
         (int (*)(const void*, const void*))comparator
     );
+}
+
+void node_list_print(const node_list_t *list)
+{
+    if (list == NULL) return;
+
+    for (size_t i = 0; i < list->size; ++i) {
+        const node_t * const node = list->nodes + i;
+
+        for (size_t j = 0; j < SHA_DIGEST_LENGTH; ++j) {
+            printf("%02x", node->sha[j]);
+        }
+
+        printf(" (%s %d)\n", inet_ntoa(node->addr_s.sin_addr), ntohs(node->addr_s.sin_port));
+    }
 }
 
