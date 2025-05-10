@@ -1,5 +1,9 @@
 #include "client.h"
 #include "args.h"
+#include "socket_layer.h"
+#include <unistd.h>
+
+#define TIMEOUT 1 // default value for the timeout
 
 int client_init(client_t *client,
                 size_t supported_args,
@@ -12,19 +16,25 @@ int client_init(client_t *client,
     }
     
     // Parse the command-line arguments
-    int error_1 = parse_opt_args(&client->args, supported_args, argc, argv);
+    int error = parse_opt_args(&client->args, supported_args, argc, argv);
 
-    if (error_1 != ERR_NONE) {
-        return error_1; // Return error if argument parsing fails
+    if (error != ERR_NONE) {
+        return error; // Return error if argument parsing fails
     }
 
     // Initialize the client's ring structure
-    int error_2 = ring_init(&client->ring);
+    error = ring_init(&client->ring);
 
-    if (error_2 != ERR_NONE) {
-        return error_2; // Return error if ring initialization fails
+    if (error != ERR_NONE) {
+        return error; // Return error if ring initialization fails
     }
 
+    error = get_socket(TIMEOUT);
+
+    if (error != ERR_NONE) {
+        return error;
+    }
+    
     // Initialization successful
     return ERR_NONE;
 }
@@ -37,6 +47,8 @@ void client_end(client_t *client) {
     
     // Free the resources associated with the ring structure
     ring_free(&client->ring);
+
+    close(client->socket);
 }
 
 
