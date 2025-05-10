@@ -29,7 +29,7 @@ int main(void) {
     // Send message
     char message[2048];
     snprintf(message, sizeof(message), "%u", i);
-    int sent_bytes = udp_send(socket, message, strlen(message), &sock_addr);
+    ssize_t sent_bytes = udp_send(socket, message, strlen(message) + 1, &sock_addr);
     if (sent_bytes < 0)
     {
         printf("Fail to send the message.\n");
