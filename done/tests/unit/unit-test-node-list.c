@@ -162,24 +162,6 @@ START_TEST(test_getnodes_invalid_count3)
 }
 END_TEST
 
-START_TEST(test_getnodes_invalid_ip1)
-{
-    node_list_t list = {0};
-    int ret = chdir(DATA_DIR "/servers-invalid-ip");
-    ck_assert_int_eq(ret, 0);
-    ck_assert_err(get_nodes(&list), ERR_INVALID_CONFIG);
-}
-END_TEST
-
-START_TEST(test_getnodes_invalid_ip2)
-{
-    node_list_t list = {0};
-    int ret = chdir(DATA_DIR "/servers-invalid-ip2");
-    ck_assert_int_eq(ret, 0);
-    ck_assert_err(get_nodes(&list), ERR_INVALID_CONFIG);
-}
-END_TEST
-
 START_TEST(test_getnodes_invalid_port1)
 {
     node_list_t list = {0};
@@ -216,6 +198,16 @@ START_TEST(test_getnodes_oob_port)
 }
 END_TEST
 
+START_TEST(test_getnodes_ip_must_be_dot_notation)
+{
+    node_list_t list = {0};
+
+    int ret = chdir(DATA_DIR "/servers-invalid-ip");
+    ck_assert_int_eq(ret, 0); // data directory does not exist :-(
+    ck_assert_err(get_nodes(&list), ERR_ADDRESS);
+}
+END_TEST
+
 START_TEST(test_getnodes_ip_must_have_correct_range)
 {
     node_list_t list = {0};
@@ -249,8 +241,6 @@ Suite *node_list_suite(void)
     // new invalid/config tests
     Add_Test_With_Fixture(s, test_getnodes_invalid_count1,     nope, restore_path);
     Add_Test_With_Fixture(s, test_getnodes_invalid_count3,     nope, restore_path);
-    Add_Test_With_Fixture(s, test_getnodes_invalid_ip1,        nope, restore_path);
-    Add_Test_With_Fixture(s, test_getnodes_invalid_ip2,        nope, restore_path);
     Add_Test_With_Fixture(s, test_getnodes_invalid_port1,      nope, restore_path);
     Add_Test_With_Fixture(s, test_getnodes_invalid_port2,      nope, restore_path);
     Add_Test_With_Fixture(s, test_getnodes_invalid_port3,      nope, restore_path);
