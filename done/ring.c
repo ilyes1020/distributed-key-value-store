@@ -65,9 +65,8 @@ int ring_get_nodes_for_key(const ring_t* ring, node_list_t* list, size_t wanted_
                 break;
             }
         }
-
         // Add the node if not already added
-        if (!already_present) {                     
+        if (!already_present) {   
             int error_code = node_list_add(list, candidate);
             if (error_code != ERR_NONE) {
                 return error_code;
