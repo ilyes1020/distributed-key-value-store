@@ -20,7 +20,7 @@
 typedef struct node {
     char* addr;
     uint16_t port;
-    unsigned char sha[SHA224_DIGEST_LENGTH];
+    unsigned char sha[SHA_DIGEST_LENGTH];
     struct sockaddr_in addr_s;
 } node_t;
 
