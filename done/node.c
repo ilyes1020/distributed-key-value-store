@@ -37,6 +37,8 @@ void node_end(node_t *node){
 }
 
 int node_cmp_sha(const node_t *first, const node_t *second){
+    M_REQUIRE_NON_NULL(first);
+    M_REQUIRE_NON_NULL(second);
     return memcmp(first->sha, second->sha, SHA_DIGEST_LENGTH);
 }
 
