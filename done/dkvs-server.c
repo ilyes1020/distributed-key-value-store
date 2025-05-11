@@ -13,6 +13,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#include <errno.h>
 
 #define HTABLE_SIZE 256
 
@@ -67,16 +68,29 @@ int main(int argc, char **argv)
     if ((argc < 3) || (argc % 2 == 0)) return out(ERR_INVALID_COMMAND);
 
     // --------------- Get port number ---------------
-    uint16_t port = 0; // to be modified
+    
+    if (argv[2][0] == '-'){
+        return out(ERR_INVALID_COMMAND);
+    }
+    uint16_t port = atouint16(argv[2]);
+    if (port == 0) {
+        return out(ERR_INVALID_COMMAND);
+    }
 
     // --------------- Lauch UDP server ---------------
-    // to do...
+    err = udp_server_init(argv[1], port, TIMEOUT);
+    if (err != ERR_NONE) {
+        return out(err);
+    }
+    int serv_socket = err;
+    
     debug_printf("Server listening on %s:%d\n", argv[1], port);
 
     // --------------- Init Hash table ---------------
     Htable_t* table = Htable_construct(HTABLE_SIZE);
     if (table == NULL) {
         // maybe add something here (or simply remove that comment)...
+        close(serv_socket);
         return out(ERR_OUT_OF_MEMORY);
     }
 
@@ -84,12 +98,40 @@ int main(int argc, char **argv)
 
     // --------------- Listening loop ---------------
     while (err == ERR_NONE) {
-        // to do...
+        char buf[MAX_MSG_SIZE];
+        struct sockaddr_in client_addr;
+        ssize_t bytes_read = udp_read(serv_socket, buf, sizeof(buf), &client_addr);
+
+        // Check for successful read
+        if (bytes_read < 0) {
+            if (errno == EAGAIN) {
+                // harmless timeout
+                continue;
+            } else {
+                err = bytes_read;
+            }
+        }
+        buf[bytes_read] = '\0';
+
+        char* null_char_ptr = memchr(buf, '\0', bytes_read);
+        if (null_char_ptr == NULL) {
+            server_get(serv_socket, buf, &client_addr, table); // buf in format "<key>"
+        }
+        else if (strlen(buf) == 0) {
+            err = ERR_NOT_FOUND;
+        }
+        else {
+            server_put(serv_socket, buf, null_char_ptr + 1, &client_addr, table); // buf in format "<key>\0<value>"
+        }
+
+        debug_printf("Received message from %s:%d: %s\n",
+                     inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port), buf);
     }
 
     // --------------- Garbage collecting ---------------
     if (err != ERR_NONE) {
         // maybe add something here (or simply remove that comment)...
+        close(serv_socket);
         Htable_free(&table);
     }
 
