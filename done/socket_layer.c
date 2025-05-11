@@ -55,7 +55,7 @@ int get_server_addr(const char *ip, uint16_t port,
     server_addr.sin_family = AF_INET; // IPv4
     server_addr.sin_port = htons(port);
     if (inet_pton(AF_INET, ip, &server_addr.sin_addr) != 1) {
-        return ERR_NETWORK;
+        return ERR_ADDRESS;
     }
 
     *p_server_addr = server_addr;
