@@ -12,6 +12,7 @@
 #include <sys/types.h> // ssize_t
 #include <time.h>      // time_t
 
+#define TIMEOUT 1 // default value for the timeout
 struct sockaddr_in; // in sys/socket.h
 
 /**

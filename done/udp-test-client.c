@@ -6,6 +6,7 @@
 #include <string.h>
 #include <stdlib.h>
 #include <unistd.h>
+#include "config.h"
 
 int main(void) {
     
@@ -14,7 +15,7 @@ int main(void) {
     scanf("%u", &i);
     
 
-    int socket = get_socket(5);
+    int socket = get_socket(TIMEOUT);
     if (socket == ERR_NETWORK) {
         return socket;
     }
@@ -27,7 +28,7 @@ int main(void) {
 
     // OPERATIONS =============================
     // Send message
-    char message[2048];
+    char message[MAX_MSG_SIZE];
     snprintf(message, sizeof(message), "%u", i);
     ssize_t sent_bytes = udp_send(socket, message, strlen(message) + 1, &sock_addr);
     if (sent_bytes < 0)
@@ -38,7 +39,7 @@ int main(void) {
     printf("Sending message to %s:%d: %u\n", CS202_DEFAULT_IP, CS202_DEFAULT_PORT, i);
 
     // Wait for ack
-    char buf[2048];
+    char buf[MAX_MSG_SIZE];
     struct sockaddr_in from_addr;
     ssize_t read_bytes = udp_read(socket, buf, sizeof(buf), &from_addr); 
     if (read_bytes < 0)

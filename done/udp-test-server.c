@@ -1,4 +1,5 @@
 #include "socket_layer.h"
+#include "config.h"
 #include "error.h"
 #include <stdio.h>
 #include <sys/socket.h>
@@ -10,7 +11,7 @@
 
 int main(void) {
     printf("Starting UDP server...\n");
-    int socket = udp_server_init(CS202_DEFAULT_IP, CS202_DEFAULT_PORT, 5);
+    int socket = udp_server_init(CS202_DEFAULT_IP, CS202_DEFAULT_PORT, TIMEOUT);
     if (socket < 0) {
         printf("Failed to init server.\n");
         return socket;
@@ -20,7 +21,7 @@ int main(void) {
     
     while (1)
     {
-        char received_msg[2048];
+        char received_msg[MAX_MSG_SIZE];
         struct sockaddr_in client_addr;
         
         ssize_t bytes_read = udp_read(socket, received_msg, sizeof(received_msg), &client_addr);
