@@ -63,7 +63,24 @@ int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
         node_list_free(node_list);
         return err;
     }
-    
+
+    for (size_t i = 0; i < node_list->size; i++) {
+        
+        struct sockaddr_in current_node_addr = node_list->nodes[i].addr_s;
+        
+        // Send the key to the server
+        if (server_get_send(client->socket, current_node_addr, key) == ERR_NONE) {
+            
+            // Receive the value from the server
+            if (server_get_recv(client->socket, value) == ERR_NONE) {
+                node_list_free(node_list);
+                return ERR_NONE; // Success
+            }
+        }
+    }
+
+    // Free the node list and return get failure
+    node_list_free(node_list);
     return ERR_NETWORK;
 }
 
