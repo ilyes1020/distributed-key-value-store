@@ -3,6 +3,7 @@
 #include "util.h"
 #include <stdlib.h>
 #include <string.h>
+#include <stdio.h>
 
 int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_argv) {
     // Check for NULL parameters
@@ -24,9 +25,9 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
     int i = 0;
 
     // Flags to track if -n, -r, or -w were explicitly set
-    int n_flag_value = 0;
-    int r_flag_value = 0;
-    int w_flag_value = 0;
+    uint32_t n_flag_value = 0;
+    uint32_t r_flag_value = 0;
+    uint32_t w_flag_value = 0;
 
     // Parse arguments
     while (i < *argc) {
