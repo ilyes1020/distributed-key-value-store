@@ -50,6 +50,8 @@ int node_list_add(node_list_t *list, node_t node){
     node_cpy.addr = addr_dup;
     node_cpy.port = node.port;
     memcpy(node_cpy.sha, node.sha, SHA_DIGEST_LENGTH);
+    
+    node_cpy.addr_s = node.addr_s;
 
     // Add the new node and increment the size
     list->nodes[list->size++] = node_cpy;
@@ -93,7 +95,7 @@ int get_nodes(node_list_t *nodes) {
     }
 
     // Initialize buffers
-    int b1, b2, b3, b4;
+    int b1, b2, b3, b4 = -1; // Default to -1, leading to an error if not found while parsing.
     char ip_buf[IP_MAX_DIGIT + 1];
     char port_buf[PORT_MAX_DIGIT + 1];
     char count_buf[COUNT_MAX_DIGIT + 1];
@@ -110,6 +112,16 @@ int get_nodes(node_list_t *nodes) {
                 return ERR_IO;
             }
         }
+        
+        // Each IP component must be between 0 and 255
+        if (b1 < 0 || b1 > 255 ||
+            b2 < 0 || b2 > 255 ||
+            b3 < 0 || b3 > 255 ||
+            b4 < 0 || b4 > 255 ) {
+            fclose(file);
+            node_list_free(nodes);
+            return ERR_ADDRESS;
+        }
 
         // Handle wrong formats in a line
         if (ret != 6) { // 4 for IP, 1 for port and 1 for count
@@ -120,16 +132,6 @@ int get_nodes(node_list_t *nodes) {
 
         // Reject negative numbers
         if (port_buf[0] == '-' || count_buf[0] == '-') {
-            fclose(file);
-            node_list_free(nodes);
-            return ERR_INVALID_CONFIG;
-        }
-
-        // Each IP component must be between 0 and 255
-        if (b1 < 0 || b1 > 255 ||
-            b2 < 0 || b2 > 255 ||
-            b3 < 0 || b3 > 255 ||
-            b4 < 0 || b4 > 255 ) {
             fclose(file);
             node_list_free(nodes);
             return ERR_INVALID_CONFIG;
