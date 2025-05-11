@@ -31,6 +31,8 @@
 static int server_get_send(int fd, struct sockaddr_in server_addr, dkvs_const_key_t key)
 {
     M_REQUIRE_NON_NULL(key);
+    if (strlen(key) > MAX_MSG_ELEM_SIZE) return ERR_INVALID_ARGUMENT;
+
     debug_printf("server_get_send(): asking for key \"%s\" to %s:%d\n",
                  key, inet_ntoa(server_addr.sin_addr), ntohs(server_addr.sin_port));
     
@@ -92,12 +94,28 @@ static int server_put_send(int fd, struct sockaddr_in server_addr,
     M_REQUIRE_NON_NULL(key);
     M_REQUIRE_NON_NULL(value);
 
+    size_t key_len = strlen(key);
+    size_t value_len = strlen(value);
+    size_t msg_len = key_len + 1 + value_len;
+    if (msg_len > MAX_MSG_SIZE) {
+        return ERR_INVALID_ARGUMENT;
+    }
+
     debug_printf("server_put_send(): sending \"%s\" --> \"%s\" to %s:%d\n",
                  key, value,
                  inet_ntoa(server_addr.sin_addr), ntohs(server_addr.sin_port));
+    
+    
+    char buf[MAX_MSG_SIZE];
+    memcpy(buf, key, key_len);
+    buf[key_len] = '\0'; // Null character delimiter
+    memcpy(buf + key_len + 1, value, value_len);
 
-    // to do WEEK 10...
-    return ERR_NETWORK;
+    if (udp_send(fd, key, msg_len, &server_addr) != msg_len) {
+        return ERR_NETWORK;
+    }
+
+    return ERR_NONE;
 }
 
 // ======================================================================
@@ -120,7 +138,7 @@ int network_put(const client_t* client, dkvs_const_key_t key, dkvs_const_value_t
             if (server_put_send(client->socket, current_node_addr, key, value) == ERR_NONE) {
 
                 // Receive the write ACK from the server
-                char ack_buf[2048];
+                char ack_buf[MAX_MSG_ELEM_SIZE];
                 struct sockaddr_in from_addr;
                 ssize_t read_bytes = udp_read(socket, ack_buf, sizeof(ack_buf), &from_addr); 
                 if (read_bytes < 0) {
