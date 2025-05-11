@@ -60,14 +60,14 @@ int ring_get_nodes_for_key(const ring_t* ring, node_list_t* list, size_t wanted_
         int already_present = 0;
         for (size_t j = 0; j < list->size; ++j) {
             node_t visited = list->nodes[j];
-            if (memcmp(&(visited.addr_s), &(candidate.addr_s), sizeof(struct sockaddr_in))) {
+            if (memcmp(&(visited.addr_s), &(candidate.addr_s), sizeof(struct sockaddr_in)) == 0) {
                 already_present = 1;
                 break;
             }
         }
 
         // Add the node if not already added
-        if (!already_present) {                    
+        if (!already_present) {                     
             int error_code = node_list_add(list, candidate);
             if (error_code != ERR_NONE) {
                 return error_code;
