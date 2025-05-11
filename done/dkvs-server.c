@@ -14,6 +14,7 @@
 #include <string.h>
 #include <unistd.h>
 #include <errno.h>
+#include <arpa/inet.h>
 
 #define HTABLE_SIZE 256
 
@@ -78,11 +79,10 @@ int main(int argc, char **argv)
     }
 
     // --------------- Lauch UDP server ---------------
-    err = udp_server_init(argv[1], port, TIMEOUT);
-    if (err != ERR_NONE) {
-        return out(err);
+    int serv_socket = udp_server_init(argv[1], port, TIMEOUT);
+    if (serv_socket < 0) {
+        return out(serv_socket);
     }
-    int serv_socket = err;
     
     debug_printf("Server listening on %s:%d\n", argv[1], port);
 
@@ -112,6 +112,12 @@ int main(int argc, char **argv)
             }
         }
         buf[bytes_read] = '\0';
+        
+        debug_printf("Received: \"%s\" (size: %zu) from %s:%d\n",
+                    buf,
+                    strlen(buf),
+                    inet_ntoa(client_addr.sin_addr),
+                    ntohs(client_addr.sin_port));
 
         char* null_char_ptr = memchr(buf, '\0', bytes_read);
         if (null_char_ptr == NULL) {
@@ -123,9 +129,6 @@ int main(int argc, char **argv)
         else {
             server_put(serv_socket, buf, null_char_ptr + 1, &client_addr, table); // buf in format "<key>\0<value>"
         }
-
-        debug_printf("Received message from %s:%d: %s\n",
-                     inet_ntoa(client_addr.sin_addr), ntohs(client_addr.sin_port), buf);
     }
 
     // --------------- Garbage collecting ---------------
