@@ -140,7 +140,7 @@ int network_put(const client_t* client, dkvs_const_key_t key, dkvs_const_value_t
                 // Receive the write ACK from the server
                 char ack_buf[MAX_MSG_ELEM_SIZE];
                 struct sockaddr_in from_addr;
-                ssize_t read_bytes = udp_read(socket, ack_buf, sizeof(ack_buf), &from_addr); 
+                ssize_t read_bytes = udp_read(client->socket, ack_buf, sizeof(ack_buf), &from_addr); 
                 if (read_bytes < 0) {
                     err = ERR_NETWORK;
                 }
