@@ -30,9 +30,12 @@ int client_init(client_t *client,
 
     error = get_socket(TIMEOUT);
 
-    if (error != ERR_NONE) {
+    if (error < 0) {
+        ring_free(&client->ring); // Clean up the ring structure
         return error;
     }
+
+    client->socket = error; // Store the socket file descriptor
     
     // Initialization successful
     return ERR_NONE;
