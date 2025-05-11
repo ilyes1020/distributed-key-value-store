@@ -60,30 +60,29 @@ int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
     M_REQUIRE_NON_NULL(value);
     if (strlen(key) > MAX_MSG_ELEM_SIZE) return ERR_INVALID_ARGUMENT;
 
-    node_list_t* node_list; // Will be allocated by ring_get_nodes_for_key()
-    int err = ring_get_nodes_for_key(&client->ring, node_list, client->ring.size, key);
+    node_list_t node_list; // Will be allocated by ring_get_nodes_for_key()
+    int err = ring_get_nodes_for_key(&client->ring, &node_list, client->ring.size, key);
     if (err != ERR_NONE) {
-        node_list_free(node_list);
+        node_list_free(&node_list);
         return err;
     }
-
-    for (size_t i = 0; i < node_list->size; i++) {
+    for (size_t i = 0; i < node_list.size; i++) {
         
-        struct sockaddr_in current_node_addr = node_list->nodes[i].addr_s;
+        struct sockaddr_in current_node_addr = node_list.nodes[i].addr_s;
         
         // Send the key to the server
         if (server_get_send(client->socket, current_node_addr, key) == ERR_NONE) {
             
             // Receive the value from the server
             if (server_get_recv(client->socket, value) == ERR_NONE) {
-                node_list_free(node_list);
+                node_list_free(&node_list);
                 return ERR_NONE; // Success
             }
         }
     }
 
     // Free the node list and return get failure
-    node_list_free(node_list);
+    node_list_free(&node_list);
     return ERR_NETWORK;
 }
 
@@ -127,13 +126,13 @@ int network_put(const client_t* client, dkvs_const_key_t key, dkvs_const_value_t
     if (strlen(key)   > MAX_MSG_ELEM_SIZE) return ERR_INVALID_ARGUMENT;
     if (strlen(value) > MAX_MSG_ELEM_SIZE) return ERR_INVALID_ARGUMENT;
 
-    node_list_t* node_list; // Will be allocated by ring_get_nodes_for_key()
-    int err = ring_get_nodes_for_key(&client->ring, node_list, client->ring.size, key);
+    node_list_t node_list; // Will be allocated by ring_get_nodes_for_key()
+    int err = ring_get_nodes_for_key(&client->ring, &node_list, client->ring.size, key);
     if (err == ERR_NONE) {
 
-        for (size_t i = 0; i < node_list->size; i++) {
+        for (size_t i = 0; i < node_list.size; i++) {
         
-            struct sockaddr_in current_node_addr = node_list->nodes[i].addr_s;
+            struct sockaddr_in current_node_addr = node_list.nodes[i].addr_s;
             
             if (server_put_send(client->socket, current_node_addr, key, value) == ERR_NONE) {
 
@@ -142,12 +141,14 @@ int network_put(const client_t* client, dkvs_const_key_t key, dkvs_const_value_t
                 struct sockaddr_in from_addr;
                 ssize_t read_bytes = udp_read(client->socket, ack_buf, sizeof(ack_buf), &from_addr); 
                 if (read_bytes < 0) {
-                    err = ERR_NETWORK;
+                    read_bytes = ERR_NETWORK;
                 }
+                debug_printf("network_put(): got reply: \"%s\"\n",
+                         ack_buf);
             }
         }
     }
 
-    node_list_free(node_list);
+    node_list_free(&node_list);
     return err;
 }
