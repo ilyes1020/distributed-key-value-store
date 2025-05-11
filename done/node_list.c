@@ -55,7 +55,6 @@ int node_list_add(node_list_t *list, node_t node){
 
     // Add the new node and increment the size
     list->nodes[list->size++] = node_cpy;
-
     return ERR_NONE;
 }
 
