@@ -101,7 +101,6 @@ int main(int argc, char *argv[])
             ret = ERR_INVALID_COMMAND;
         }
     }
-
     if (ret) {
         fprintf(stderr, "ERROR: %s\n", ERR_MSG(ret));
         help(NULL, argc, argv);
