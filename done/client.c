@@ -3,7 +3,6 @@
 #include "socket_layer.h"
 #include <unistd.h>
 
-#define TIMEOUT 1 // default value for the timeout
 
 int client_init(client_t *client,
                 size_t supported_args,
