@@ -28,14 +28,14 @@ int client_init(client_t *client,
         return error; // Return error if ring initialization fails
     }
 
-    error = get_socket(TIMEOUT);
+    int socket = get_socket(TIMEOUT);
 
-    if (error < 0) {
+    if (socket < 0) {
         ring_free(&client->ring); // Clean up the ring structure
-        return error;
+        return socket; // Return error if socket creation fails
     }
 
-    client->socket = error; // Store the socket file descriptor
+    client->socket = socket; // Store the socket file descriptor
     
     // Initialization successful
     return ERR_NONE;
