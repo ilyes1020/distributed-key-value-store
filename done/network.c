@@ -33,9 +33,10 @@ static int server_get_send(int fd, struct sockaddr_in server_addr, dkvs_const_ke
     M_REQUIRE_NON_NULL(key);
     debug_printf("server_get_send(): asking for key \"%s\" to %s:%d\n",
                  key, inet_ntoa(server_addr.sin_addr), ntohs(server_addr.sin_port));
-    // to do WEEK 10...
-
-
+    
+    if (udp_send(fd, key, strlen(key), &server_addr) != strlen(key)) {
+        return ERR_NETWORK;
+    }
     return ERR_NONE;
 }
 
@@ -108,6 +109,27 @@ int network_put(const client_t* client, dkvs_const_key_t key, dkvs_const_value_t
     if (strlen(key)   > MAX_MSG_ELEM_SIZE) return ERR_INVALID_ARGUMENT;
     if (strlen(value) > MAX_MSG_ELEM_SIZE) return ERR_INVALID_ARGUMENT;
 
-    // to do WEEK 10...
-    return ERR_NETWORK;
+    node_list_t* node_list; // Will be allocated by ring_get_nodes_for_key()
+    int err = ring_get_nodes_for_key(&client->ring, node_list, client->ring.size, key);
+    if (err == ERR_NONE) {
+
+        for (size_t i = 0; i < node_list->size; i++) {
+        
+            struct sockaddr_in current_node_addr = node_list->nodes[i].addr_s;
+            
+            if (server_put_send(client->socket, current_node_addr, key, value) == ERR_NONE) {
+
+                // Receive the write ACK from the server
+                char ack_buf[2048];
+                struct sockaddr_in from_addr;
+                ssize_t read_bytes = udp_read(socket, ack_buf, sizeof(ack_buf), &from_addr); 
+                if (read_bytes < 0) {
+                    err = ERR_NETWORK;
+                }
+            }
+        }
+    }
+
+    node_list_free(node_list);
+    return err;
 }
