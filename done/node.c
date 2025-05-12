@@ -10,11 +10,8 @@ int node_init(node_t *node, const char *ip, uint16_t port, size_t node_id){
     if (node == NULL || ip == NULL) {
         return ERR_INVALID_ARGUMENT;
     }
-    node->addr = (char*) ip;
-    if (node->addr == NULL)
-    {
-        return ERR_OUT_OF_MEMORY;
-    }
+    strncpy(node->addr, ip, sizeof(node->addr) - 1);
+    node->addr[sizeof(node->addr) - 1] = '\0'; // Ensure null-termination
     
     node->port = port;
     

@@ -19,7 +19,7 @@
 int node_list_add(node_list_t *list, node_t node){
 
     // Validate input arguments
-    if (list == NULL || node.addr == NULL) {
+    if (list == NULL) {
         return ERR_INVALID_ARGUMENT;
     }
 
@@ -42,12 +42,10 @@ int node_list_add(node_list_t *list, node_t node){
 
     //=============== Copy the node that we want to add and add the copy to the list ===============//
     node_t node_cpy;
-    char *addr_dup = strdup(node.addr);
-    if (addr_dup == NULL) {
-        return ERR_OUT_OF_MEMORY;
-    }
+
     // Deep copy
-    node_cpy.addr = addr_dup;
+    strncpy(node_cpy.addr, node.addr, sizeof(node_cpy.addr) - 1);
+    node_cpy.addr[sizeof(node_cpy.addr) - 1] = '\0'; // Ensure null-termination
     node_cpy.port = node.port;
     memcpy(node_cpy.sha, node.sha, SHA_DIGEST_LENGTH);
     
@@ -62,10 +60,6 @@ void node_list_free(node_list_t *list){
     if (list == NULL)
     {
         return;
-    }
-    // Free each node's allocated address
-    for (size_t i = 0; i < list->size; i++) {
-        free(list->nodes[i].addr);
     }
 
     // Free the node array

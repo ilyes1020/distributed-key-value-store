@@ -18,7 +18,7 @@
  * @brief node data structure
  */
 typedef struct node {
-    char* addr;
+    char addr[INET_ADDRSTRLEN]; // server IP address
     uint16_t port;
     unsigned char sha[SHA_DIGEST_LENGTH];
     struct sockaddr_in addr_s;
