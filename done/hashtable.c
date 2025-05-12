@@ -45,7 +45,7 @@ Htable_t* Htable_construct(size_t size) {
         table->buckets = buckets;
     }
     return table;  
-};
+}
 
 void Htable_free(Htable_t** p_table){
     // Validate input arguments
