@@ -29,8 +29,19 @@ static int server_get(int fd, dkvs_const_key_t key,
     debug_printf("server get for key \"%s\"\n", key);
 
     ssize_t ret = 0;
-    // ...to be continued week 11...
+    dkvs_value_t value = Htable_get_value(table, key);
 
+    // Handle the case where the value is NULL
+    char empty_value[1] = "";
+    const char* response = (value == NULL) ? empty_value : value;
+    size_t response_size = (value == NULL) ? 1 : strlen(response);
+
+    // Send the response back to the client
+    ssize_t ret = udp_send(fd, response, response_size, client);
+
+    debug_printf("server_get(): sending \"%s\" (size: %ld)\n",
+                 response, strlen(response));
+    
     return ret < 0 ? (int) ret : ERR_NONE;
 }
 
@@ -46,7 +57,19 @@ static int server_put(int fd, dkvs_const_key_t key, dkvs_const_value_t value,
     debug_printf("server put for \"%s\" --> \"%s\":\n", key, value);
 
     ssize_t ret = 0;
-    // ...to be continued week 11...
+    ret = Htable_add_value(table, key, value);
+    if (ret != ERR_NONE) {
+        ret = udp_send(fd, NULL, 0, client);
+    }
+    else
+    {
+        char empty_value[1] = "";
+        ret = udp_send(fd, empty_value, sizeof(empty_value), client);
+        debug_printf("server_put(): sending \"%s\" (size: %ld)\n",
+            empty_value, sizeof(empty_value));
+    }
+
+    
 
     return ret < 0 ? (int) ret : ERR_NONE;
 }
