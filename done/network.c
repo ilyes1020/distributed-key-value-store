@@ -17,6 +17,7 @@
 #include <stdbool.h>
 #include <netinet/in.h>
 #include <stdint.h>
+#include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -47,9 +48,26 @@ static int server_get_recv(int fd, dkvs_value_t* value)
 {
     M_REQUIRE_NON_NULL(value);
 
-    // to do WEEK 11...
-    debug_printf("server_get_recv(): read \"%s\" (size: %ld)\n", "", -1l);
-    return ERR_NETWORK;
+    char buf[MAX_MSG_ELEM_SIZE];
+    struct sockaddr_in from_addr;
+    ssize_t read_bytes = udp_read(fd, buf, sizeof(buf), &from_addr);
+    if (read_bytes < 0) {
+        return (int) read_bytes;
+    }
+
+    if (read_bytes == 1 && buf[0] == '\0') {
+        return ERR_NOT_FOUND;
+    }
+
+    if (memchr(buf, '\0', read_bytes) != NULL) {
+        return ERR_NETWORK;
+    }
+    
+    strncpy(*value, buf, read_bytes);
+    (*value)[read_bytes] = '\0'; // Null-terminate the string
+
+    debug_printf("server_get_recv(): read \"%s\" (size: %ld)\n",  *value, read_bytes);
+    return ERR_NONE;
 }
 
 // ======================================================================
@@ -110,7 +128,7 @@ static int server_put_send(int fd, struct sockaddr_in server_addr,
     buf[key_len] = '\0'; // Null character delimiter
     memcpy(buf + key_len + 1, value, value_len);
 
-    if ((size_t)udp_send(fd, key, msg_len, &server_addr) != msg_len) {
+    if ((size_t)udp_send(fd, buf, msg_len, &server_addr) != msg_len) {
         return ERR_NETWORK;
     }
 
