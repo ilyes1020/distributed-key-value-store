@@ -79,7 +79,7 @@ int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
     if (strlen(key) > MAX_MSG_ELEM_SIZE) return ERR_INVALID_ARGUMENT;
 
     node_list_t node_list; // Will be allocated by ring_get_nodes_for_key()
-    int err = ring_get_nodes_for_key(&client->ring, &node_list, client->ring.size, key);
+    int err = ring_get_nodes_for_key(&client->ring, &node_list, client->args.total_servers, key);
     if (err != ERR_NONE) {
         node_list_free(&node_list);
         return err;
