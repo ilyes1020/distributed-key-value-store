@@ -108,7 +108,7 @@ int main(int argc, char **argv)
                 // harmless timeout
                 continue;
             } else {
-                err = bytes_read;
+                err = (int)bytes_read;
             }
         }
         buf[bytes_read] = '\0';
@@ -119,7 +119,7 @@ int main(int argc, char **argv)
                     inet_ntoa(client_addr.sin_addr),
                     ntohs(client_addr.sin_port));
 
-        char* null_char_ptr = memchr(buf, '\0', bytes_read);
+        char* null_char_ptr = memchr(buf, '\0', (size_t)bytes_read);
         if (null_char_ptr == NULL) {
             server_get(serv_socket, buf, &client_addr, table); // buf in format "<key>"
         }

@@ -34,7 +34,7 @@ int main(void) {
     if (sent_bytes < 0)
     {
         printf("Fail to send the message.\n");
-        return sent_bytes;
+        return (int)sent_bytes;
     }
     printf("Sending message to %s:%d: %u\n", CS202_DEFAULT_IP, CS202_DEFAULT_PORT, i);
 
@@ -45,7 +45,7 @@ int main(void) {
     if (read_bytes < 0)
     {
         printf("No response from the server. (timeout ?)\n");
-        return read_bytes;
+        return (int)read_bytes;
     }
     buf[read_bytes] = '\0';
     printf("Received response: %s\n", buf);

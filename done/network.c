@@ -36,7 +36,7 @@ static int server_get_send(int fd, struct sockaddr_in server_addr, dkvs_const_ke
     debug_printf("server_get_send(): asking for key \"%s\" to %s:%d\n",
                  key, inet_ntoa(server_addr.sin_addr), ntohs(server_addr.sin_port));
     
-    if (udp_send(fd, key, strlen(key), &server_addr) != strlen(key)) {
+    if (udp_send(fd, key, strlen(key), &server_addr) != (ssize_t)strlen(key)) {
         return ERR_NETWORK;
     }
     return ERR_NONE;
@@ -110,7 +110,7 @@ static int server_put_send(int fd, struct sockaddr_in server_addr,
     buf[key_len] = '\0'; // Null character delimiter
     memcpy(buf + key_len + 1, value, value_len);
 
-    if (udp_send(fd, key, msg_len, &server_addr) != msg_len) {
+    if ((size_t)udp_send(fd, key, msg_len, &server_addr) != msg_len) {
         return ERR_NETWORK;
     }
 
@@ -141,7 +141,7 @@ int network_put(const client_t* client, dkvs_const_key_t key, dkvs_const_value_t
                 struct sockaddr_in from_addr;
                 ssize_t read_bytes = udp_read(client->socket, ack_buf, sizeof(ack_buf), &from_addr); 
                 if (read_bytes < 0) {
-                    read_bytes = ERR_NETWORK;
+                    err = (int) read_bytes;
                 }
                 debug_printf("network_put(): got reply: \"%s\"\n",
                          ack_buf);
