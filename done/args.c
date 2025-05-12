@@ -4,6 +4,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <stdio.h>
+#include <stdint.h>
 
 int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_argv) {
     // Check for NULL parameters
@@ -79,6 +80,10 @@ int parse_opt_args(args_t *args, size_t supported_args, int *argc, char ***rem_a
                 if (n_flag_value != 0 && n_flag_value < r_flag_value) {
                     return ERR_INVALID_COMMAND;
                 }
+                if (r_flag_value > UINT8_MAX) {
+                    return ERR_INVALID_COMMAND;
+                }
+                
                 // Correct format, set get_needed to the -r flag value
                 args->get_needed = r_flag_value;
             }
