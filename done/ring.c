@@ -31,7 +31,7 @@ void ring_free(ring_t *ring){
     node_list_free(ring);
 }
 
-int ring_get_nodes_for_key(const ring_t* ring, node_list_t* list, size_t wanted_list_size, dkvs_key_t key) {
+int ring_get_nodes_for_key(const ring_t *ring, node_list_t* list, size_t wanted_list_size, dkvs_const_key_t key) {
     // Validate input arguments
     if (ring == NULL || list == NULL || key == NULL || wanted_list_size == 0) {
         return ERR_INVALID_ARGUMENT;
