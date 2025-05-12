@@ -84,6 +84,7 @@ int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
         node_list_free(&node_list);
         return err;
     }
+    Htable_t* response_table = Htable_construct(node_list.size);
     for (size_t i = 0; i < node_list.size; i++) {
         
         struct sockaddr_in current_node_addr = node_list.nodes[i].addr_s;
@@ -93,8 +94,11 @@ int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
             
             // Receive the value from the server
             if (server_get_recv(client->socket, value) == ERR_NONE) {
-                node_list_free(&node_list);
-                return ERR_NONE; // Success
+                if (increment_quorum(response_table, *value, client->args.get_needed) == 1) {
+                    Htable_free(response_table);
+                    node_list_free(&node_list);
+                    return ERR_NONE; // Success
+                }
             }
         }
     }
@@ -102,6 +106,33 @@ int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
     // Free the node list and return get failure
     node_list_free(&node_list);
     return ERR_NETWORK;
+}
+
+/**
+ * @brief Increment the count of a value in the hashtable and check if quorum is reached.
+ * 
+ * @param response_table The hashtable storing counts of received values.
+ * @param value The received value to increment the count for.
+ * @param quorum The quorum value (R) to check against.
+ * @return 1 if the quorum is reached for the value, 0 otherwise.
+ */
+
+static int increment_quorum(Htable_t* response_table, dkvs_value_t value, size_t quorum) {
+    dkvs_value_t current_count = Htable_get_value(response_table, value);
+    
+    char new_count[2] = "\x01";
+    if (current_count != NULL) {
+        new_count[0] = current_count[0] + 1;
+    }
+
+    // Add the value to the response table
+    int err = Htable_add_value(response_table, value, new_count);
+    if (err != ERR_NONE) {
+        return 0;
+    }
+
+    // Check if we have reached the quorum
+    return (new_count[0] >= quorum) ? 1 : 0;
 }
 
 // ======================================================================
