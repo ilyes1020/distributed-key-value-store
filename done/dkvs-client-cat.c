@@ -20,14 +20,14 @@ int cli_client_cat(client_t *client, int argc, char **argv) {
     }
 
     // Invalid argument if keys exceed MAX_MSG_ELEM_SIZE in length.
-    for (size_t i = 0; i < argc; i++) {
+    for (int i = 0; i < argc; i++) {
         if (strlen(argv[i]) > MAX_MSG_ELEM_SIZE) {
             return ERR_INVALID_ARGUMENT;
         }
     }
 
     char concat[MAX_MSG_ELEM_SIZE] = {0}; // Initialize buffer to contain the concatenated value
-    for (size_t i = 0; i < argc - 1; i++) {
+    for (int i = 0; i < argc - 1; i++) {
         // Fetch the value for the key at pos i
         dkvs_value_t value = NULL;
         int error_code = network_get(client, argv[i], &value);
