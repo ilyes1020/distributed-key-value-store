@@ -33,7 +33,7 @@
  * 
  * @param response_table The hashtable storing counts of received values.
  * @param value The received value to increment the count for.
- * @param quorum The quorum value (R/W) to check against.
+ * @param quorum The quorum value (R) to check against.
  * @return 1 if the quorum is reached for the value, 0 otherwise.
  */
 
@@ -61,29 +61,28 @@ static int server_get_recv(int fd, dkvs_value_t* value)
 
     char buf[MAX_MSG_ELEM_SIZE];
     struct sockaddr_in from_addr;
+    int err = ERR_NONE;
     ssize_t read_bytes = udp_read(fd, buf, sizeof(buf), &from_addr);
     if (read_bytes < 0) {
-        return (int) read_bytes;
+        err = (int) read_bytes;
     }
-
-    if (read_bytes == 1 && buf[0] == '\0') {
-        return ERR_NOT_FOUND;
+    else if (read_bytes == 1 && buf[0] == '\0') {
+        err = ERR_NOT_FOUND;
     }
-
-    if (memchr(buf, '\0', read_bytes) != NULL) {
-        return ERR_NETWORK;
+    else if (memchr(buf, '\0', (size_t) read_bytes) != NULL) {
+        err = ERR_NETWORK;
     }
-    
-    strncpy(*value, buf, read_bytes);
-    (*value)[read_bytes] = '\0'; // Null-terminate the string
-
-    debug_printf("server_get_recv(): read \"%s\" (size: %ld)\n",  *value, read_bytes);
-    return ERR_NONE;
+    else {
+        strncpy(*value, buf, (size_t) read_bytes);
+        (*value)[read_bytes] = '\0'; // Null-terminate the string
+        buf[read_bytes] = '\0'; //Null-terminate for debug_printf
+    }
+    debug_printf("server_get_recv(): read \"%s\" (size: %ld)\n", buf, read_bytes);
+    return err;
 }
 
 // ======================================================================
-int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
-{
+int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value) {
     M_REQUIRE_NON_NULL(client);
     M_REQUIRE_NON_NULL(key);
     M_REQUIRE_NON_NULL(value);
@@ -96,26 +95,39 @@ int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
         return err;
     }
     Htable_t* response_table = Htable_construct(node_list.size);
+    char* temp_value = malloc(MAX_MSG_ELEM_SIZE + 1);
+    if (temp_value == NULL) {
+        return ERR_OUT_OF_MEMORY;
+    }
+    
     for (size_t i = 0; i < node_list.size; i++) {
         
         struct sockaddr_in current_node_addr = node_list.nodes[i].addr_s;
         
         // Send the key to the server
-        if (server_get_send(client->socket, current_node_addr, key) == ERR_NONE) {
+        err = server_get_send(client->socket, current_node_addr, key);
+        if (err == ERR_NONE) {
             
             // Receive the value from the server
-            if (server_get_recv(client->socket, value) == ERR_NONE) {
-                if (increment_quorum(response_table, *value, client->args.get_needed) == 1) {
-                    Htable_free(response_table);
+            err = server_get_recv(client->socket, &temp_value);
+            if (err == ERR_NONE) {
+                // Increment the count of the received value
+                if (increment_quorum(response_table, temp_value, client->args.get_needed) == 1) {
+                    // If quorum is reached, clean up and return the value
+                    Htable_free(&response_table);
                     node_list_free(&node_list);
+                    *value = temp_value;
                     return ERR_NONE; // Success
                 }
+                
             }
         }
     }
 
     // Free the node list and return get failure
+    Htable_free(&response_table);
     node_list_free(&node_list);
+    free(temp_value);
     return ERR_NETWORK;
 }
 
@@ -160,14 +172,15 @@ int network_put(const client_t* client, dkvs_const_key_t key, dkvs_const_value_t
     if (strlen(value) > MAX_MSG_ELEM_SIZE) return ERR_INVALID_ARGUMENT;
     
     node_list_t node_list; // Will be allocated by ring_get_nodes_for_key()
-    int err = ring_get_nodes_for_key(&client->ring, &node_list, client->ring.size, key);
+    int err = ring_get_nodes_for_key(&client->ring, &node_list, client->args.total_servers, key);
     if (err == ERR_NONE) {
-
-        for (size_t i = 0; i < node_list.size; i++) {
+        size_t quorum = client->args.put_needed;
+        size_t put_counter = 0;
+        for (size_t i = 0; i < node_list.size && put_counter < quorum; i++) {
             
             struct sockaddr_in current_node_addr = node_list.nodes[i].addr_s;
-            
-            if (server_put_send(client->socket, current_node_addr, key, value) == ERR_NONE) {
+            err = server_put_send(client->socket, current_node_addr, key, value);
+            if (err == ERR_NONE) {
                 
                 // Receive the write ACK from the server
                 char ack_buf[MAX_MSG_ELEM_SIZE];
@@ -175,9 +188,10 @@ int network_put(const client_t* client, dkvs_const_key_t key, dkvs_const_value_t
                 ssize_t read_bytes = udp_read(client->socket, ack_buf, sizeof(ack_buf), &from_addr); 
                 if (read_bytes < 0) {
                     err = (int) read_bytes;
+                } else {
+                    put_counter++;
+                    debug_printf("network_put(): got reply: %ld\n", read_bytes);
                 }
-                debug_printf("network_put(): got reply: \"%s\"\n",
-                    ack_buf);
             }
         }
     }
@@ -187,12 +201,15 @@ int network_put(const client_t* client, dkvs_const_key_t key, dkvs_const_value_t
 }
 
 static int increment_quorum(Htable_t* response_table, dkvs_value_t value, size_t quorum) {
+    // Allocate current_count
     dkvs_value_t current_count = Htable_get_value(response_table, value);
     
     char new_count[2] = "\x01";
     if (current_count != NULL) {
         new_count[0] = current_count[0] + 1;
     }
+
+    free(current_count);
 
     // Add the value to the response table
     int err = Htable_add_value(response_table, value, new_count);
@@ -201,5 +218,5 @@ static int increment_quorum(Htable_t* response_table, dkvs_value_t value, size_t
     }
 
     // Check if we have reached the quorum
-    return (new_count[0] >= quorum) ? 1 : 0;
+    return ((size_t)new_count[0] >= quorum) ? 1 : 0;
 }
