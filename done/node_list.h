@@ -49,3 +49,10 @@ void node_list_sort(node_list_t *list,
  * @param list list of nodes to clean
  */
 void node_list_free(node_list_t *list);
+
+/**
+ * @brief print the list of nodes
+ * @param list list of nodes to print
+ */
+void node_list_print(const node_list_t *list);
+
