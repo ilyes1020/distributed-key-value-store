@@ -37,10 +37,12 @@ int cli_client_get(client_t *client, int argc, char **argv)
     if (error_code == ERR_NONE) {
         printf("OK ");         // Indicate success
         printf("%s\n", value); // Print the retrieved value
-        free(value); // Free the memory allocated by network_get
     }
     else {
         printf("FAIL\n"); // Indicate failure
+    }
+    if (value != NULL) {
+        free(value); // Free the memory allocated by network_get
     }
     
     // Return the error code from network_get
