@@ -29,19 +29,22 @@ static int server_get(int fd, dkvs_const_key_t key,
     debug_printf("server get for key \"%s\"\n", key);
 
     ssize_t ret = 0;
+    // Allocate value
     dkvs_value_t value = Htable_get_value(table, key);
 
     // Handle the case where the value is NULL
     char empty_value[1] = "";
     const char* response = (value == NULL) ? empty_value : value;
-    size_t response_size = (value == NULL) ? 1 : strlen(response);
+    size_t response_size = (value == NULL) ? sizeof(empty_value) : strlen(response);
 
     // Send the response back to the client
-    ssize_t ret = udp_send(fd, response, response_size, client);
+    ret = udp_send(fd, response, response_size, client);
 
-    debug_printf("server_get(): sending \"%s\" (size: %ld)\n",
-                 response, strlen(response));
-    
+    debug_printf("server_get(): sending \"%s\" (size: %zu)\n",
+                 response, response_size);
+    if (value != NULL) {
+        free(value);    
+    }    
     return ret < 0 ? (int) ret : ERR_NONE;
 }
 
@@ -112,12 +115,22 @@ int main(int argc, char **argv)
     // --------------- Init Hash table ---------------
     Htable_t* table = Htable_construct(HTABLE_SIZE);
     if (table == NULL) {
-        // maybe add something here (or simply remove that comment)...
         close(serv_socket);
         return out(ERR_OUT_OF_MEMORY);
     }
 
-    // ...to be continued week 11...
+    for (int i = 3; i < argc ; i += 2) {
+        dkvs_const_key_t   key   = argv[i];
+        dkvs_const_value_t value = argv[i + 1];
+
+        err = Htable_add_value(table, key, value);
+        if (err != ERR_NONE){
+            close(serv_socket);
+            Htable_free(&table);
+            return out(err);
+        }
+    }
+    
 
     // --------------- Listening loop ---------------
     while (err == ERR_NONE) {
@@ -156,7 +169,6 @@ int main(int argc, char **argv)
 
     // --------------- Garbage collecting ---------------
     if (err != ERR_NONE) {
-        // maybe add something here (or simply remove that comment)...
         close(serv_socket);
         Htable_free(&table);
     }
