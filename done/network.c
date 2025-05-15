@@ -63,6 +63,7 @@ static int server_get_recv(int fd, dkvs_value_t* value)
     struct sockaddr_in from_addr;
     int err = ERR_NONE;
     ssize_t read_bytes = udp_read(fd, buf, sizeof(buf), &from_addr);
+    debug_printf("read_bytes: %ld\n", read_bytes);
     if (read_bytes < 0) {
         err = (int) read_bytes;
     }
@@ -119,16 +120,16 @@ int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
                     *value = temp_value;
                     return ERR_NONE; // Success
                 }
-                
             }
         }
     }
-
     // Free the node list and return get failure
     Htable_free(&response_table);
     node_list_free(&node_list);
     free(temp_value);
-    return ERR_NETWORK;
+
+    // Arrived to the end without error nor reaching the quorum : ERR_NOT_FOUND
+    return err == ERR_NONE ? ERR_NOT_FOUND : err;
 }
 
 // ======================================================================
@@ -190,8 +191,8 @@ int network_put(const client_t* client, dkvs_const_key_t key, dkvs_const_value_t
                     err = (int) read_bytes;
                 } else {
                     put_counter++;
-                    debug_printf("network_put(): got reply: %ld\n", read_bytes);
                 }
+                debug_printf("network_put(): got reply: %ld\n", read_bytes);
             }
         }
     }
