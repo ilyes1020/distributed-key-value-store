@@ -1,5 +1,7 @@
 #include "hashtable.h"
 #include "error.h"
+#include "config.h"
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -273,4 +275,79 @@ void Htable_print(const Htable_t* table) {
         }
     }
     return;
+}
+
+int Htable_dump(const Htable_t* table, size_t from, size_t* to, char* buffer, size_t buffer_size) {
+    if (buffer == NULL || buffer_size == 0) {
+        return ERR_INVALID_ARGUMENT;
+    }
+    
+    int curr_len = 0;
+    
+    //==================/ Header Handling ==================//
+    if (from == 0) {
+
+        // Count the stored KV number
+        size_t kv_count = 0;
+        for (size_t i = 0; i < table->size; i++) {   
+            bucket_t* curr_bucket = table->buckets[i];
+            while (curr_bucket != NULL) {
+                kv_count++;
+                curr_bucket = curr_bucket->next;
+            }   
+        }
+        
+        // Put the header in the buffer (out)
+        curr_len = snprintf(buffer, buffer_size, "storing %zu key-value pairs:\n", kv_count);
+        if (curr_len < 0) {
+            return ERR_RUNTIME;
+        }
+    }
+
+    //==================/ KV printing ==================//
+    char arrow[5] = " --> ";
+    char bucket_list_buf[buffer_size];
+
+    // Iterate through every bucket list
+    for (size_t i = from; i < table->size; i++) {
+
+        bucket_t* curr_bucket = table->buckets[i];
+
+        // Try to write the whole bucket list in a buffer
+        int bucket_list_buf_len = 0;
+        while (curr_bucket != NULL) {
+
+            size_t kv_len = strlen(curr_bucket->pair->key) + strlen(arrow) + strlen(curr_bucket->pair->value);
+            
+            if (bucket_list_buf_len + kv_len >= buffer_size) {
+                // Not possible to write the whole line
+                *to = i;
+                if (from == *to) {                  
+                    return ERR_INVALID_CONFIG;
+                }
+                return ERR_NONE;
+            }
+            
+            // Try to write the KV pair in the bucket list buffer
+            bucket_list_buf_len += snprintf(bucket_list_buf + bucket_list_buf_len, buffer_size - bucket_list_buf_len, "%s%s%s\n", curr_bucket->pair->key, arrow, curr_bucket->pair->value);
+            if (bucket_list_buf_len < 0) {
+                return ERR_RUNTIME;
+            }         
+            curr_bucket = curr_bucket->next;            
+        }
+
+        if (curr_len + bucket_list_buf_len >= buffer_size) {
+            // Not possible to write the whole bucket list in the buffer (out)
+            *to = i;
+            if (from == *to) {                  
+                return ERR_INVALID_CONFIG;
+            }
+            return ERR_NONE;
+        }
+        curr_len += snprintf(buffer + curr_len, bucket_list_buf_len, "%s", bucket_list_buf);   
+    }
+
+    // Reached the end of the hashtable
+    *to = table->size;
+    return ERR_NONE;
 }
