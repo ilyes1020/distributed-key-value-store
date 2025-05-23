@@ -10,6 +10,7 @@
 #include <errno.h>
 
 #define TIMEOUT 1
+#define PORT_MAX_LEN 5
 
 // ======================================================================
 static void print_sockaddr_in(const struct sockaddr_in* addr_s)
@@ -47,26 +48,50 @@ int main(void)
         ring_free(&ring);
         return socket;
     }
+    Htable_t* htable = Htable_construct(ring.size);
     for (size_t i = 0; i < ring.size; i++)
     {
         node_t serv = ring.nodes[i];
+        
+        char key_buf[INET_ADDRSTRLEN + 1 + PORT_MAX_LEN];
+        snprintf(key_buf, sizeof(key_buf), "%s:%d", inet_ntoa(serv.addr_s.sin_addr), ntohs(serv.addr_s.sin_port));
+        
+        dkvs_value_t last_same_serv_node = Htable_get_value(htable, key_buf);
+        
+        // check if the server is already in the hashtable
+        char idx_str[ring.size];
+        snprintf(idx_str, sizeof(idx_str), "%zu", i);
+        Htable_add_value(htable, key_buf, idx_str);
+
+        print_server("", &serv, "");    
+
+        if (last_same_serv_node != NULL) {
+            printf("node %zu has same server as node %s", i, last_same_serv_node);
+            continue;
+        }
+
+        puts("\n");
+
+        // send the empty (0 size) message
         err = udp_send(socket, "", 0, &serv.addr_s);
         if (err < 0) {
+            // print an error message in case of unsuccessful sending
             fprintf("Error sending to node %zu: %d\n", i, err);
             continue;
         }
+
         struct sockaddr_in from_addr;
         char buf[MAX_MSG_SIZE];
         err = udp_read(socket, buf, MAX_MSG_SIZE, &from_addr);
-        if (memcmp(&from_addr, &serv, sizeof(from_addr)) == 0) {
-            print_server("", &serv, ":\n");    
-        }
-        else {
+        // print the server address
+        if (memcmp(&from_addr, &serv, sizeof(from_addr)) != 0) {
             print_server("/!\\ FROM ", &serv, buf);
+            puts(":\n");
         }
-        printf("storing %s key-value pairs:\n", buf);
+
         errno = 0;
 
+        // print all the received messages
         while (errno != EAGAIN) {
             err = udp_read(socket, buf, MAX_MSG_SIZE, &from_addr);
             if (err < 0) {
@@ -76,7 +101,7 @@ int main(void)
 
             
         }
-        
+        printf("\n");
     }
     
 
