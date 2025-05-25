@@ -147,23 +147,61 @@ int main(int argc, char **argv)
                 err = (int)bytes_read;
             }
         }
-        buf[bytes_read] = '\0';
-        
-        debug_printf("Received: \"%s\" (size: %zu) from %s:%d\n",
-                    buf,
-                    strlen(buf),
-                    inet_ntoa(client_addr.sin_addr),
-                    ntohs(client_addr.sin_port));
 
         char* null_char_ptr = memchr(buf, '\0', (size_t)bytes_read);
-        if (null_char_ptr == NULL) {
+
+        buf[bytes_read] = '\0'; // Ensure null-termination
+                
+        if (null_char_ptr != NULL && (null_char_ptr - buf) < bytes_read - 1) {
+            // Format: <key>\0<value>
+            debug_printf("Received: \"%s\", \"%s\" (size: %zu) from %s:%d\n",
+                   buf,
+                   null_char_ptr + 1,
+                   (size_t)bytes_read,
+                   inet_ntoa(client_addr.sin_addr),
+                   ntohs(client_addr.sin_port));
+        } else {
+            // Format: <key> or empty
+            debug_printf("Received: \"%s\" (size: %zu) from %s:%d\n",
+                   buf,
+                   (size_t)bytes_read,
+                   inet_ntoa(client_addr.sin_addr),
+                   ntohs(client_addr.sin_port));
+        }
+        
+        if (bytes_read == 0) {
+            size_t from = 0;
+            size_t to = 0;
+            while (to != table->size) {
+                err = Htable_dump(table, from, &to, buf, MAX_MSG_SIZE);
+                if (err != ERR_NONE) {
+                    break;
+                }
+                ssize_t bytes_sent = udp_send(serv_socket, buf, strlen(buf) + 1, &client_addr); ;
+                if (bytes_sent < 0) {
+                    err = (int)bytes_sent;
+                    break;
+                }
+                from = to;
+            }
+        }
+        else if (null_char_ptr == NULL) {
             server_get(serv_socket, buf, &client_addr, table); // buf in format "<key>"
         }
-        else if (strlen(buf) == 0) {
+        else if (bytes_read == 1) {
             err = ERR_NOT_FOUND;
         }
         else {
-            server_put(serv_socket, buf, null_char_ptr + 1, &client_addr, table); // buf in format "<key>\0<value>"
+            if (strlen(buf) == 0) {
+                ssize_t bytes_sent = udp_send(serv_socket, "", 0, &client_addr); // buf in incorrect format (put empty key "\0<value>")
+                if (bytes_sent < 0) {
+                    err = (int)bytes_sent;
+                }
+                
+            }
+            else {
+                server_put(serv_socket, buf, null_char_ptr + 1, &client_addr, table); // buf in format "<key>\0<value>"
+            }
         }
     }
 
@@ -172,6 +210,6 @@ int main(int argc, char **argv)
         close(serv_socket);
         Htable_free(&table);
     }
-
+    
     return out(err);
 }
