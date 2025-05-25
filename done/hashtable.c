@@ -278,76 +278,77 @@ void Htable_print(const Htable_t* table) {
 }
 
 int Htable_dump(const Htable_t* table, size_t from, size_t* to, char* buffer, size_t buffer_size) {
-    if (buffer == NULL || buffer_size == 0) {
+    if (table == NULL || to == NULL || buffer == NULL || buffer_size == 0) {
+        if (to) *to = from;
         return ERR_INVALID_ARGUMENT;
     }
-    
-    int curr_len = 0;
-    
-    //==================/ Header Handling ==================//
-    if (from == 0) {
 
-        // Count the stored KV number
+    size_t curr_len = 0;
+    buffer[0] = '\0';
+
+    // Header
+    if (from == 0) {
         size_t kv_count = 0;
-        for (size_t i = 0; i < table->size; i++) {   
-            bucket_t* curr_bucket = table->buckets[i];
-            while (curr_bucket != NULL) {
+        for (size_t i = 0; i < table->size; ++i) {
+            for (bucket_t* curr = table->buckets[i]; curr; curr = curr->next) {
                 kv_count++;
-                curr_bucket = curr_bucket->next;
-            }   
+            }
         }
-        
-        // Put the header in the buffer (out)
-        curr_len = snprintf(buffer, buffer_size, "storing %zu key-value pairs:\n", kv_count);
-        if (curr_len < 0) {
-            return ERR_RUNTIME;
+        int header_len = snprintf(buffer, buffer_size, "storing %zu key-value pairs:\n", kv_count);
+        if (header_len < 0 || (size_t)header_len >= buffer_size) {
+            *to = from;
+            return ERR_INVALID_CONFIG;
         }
+        curr_len = (size_t)header_len;
     }
 
-    //==================/ KV printing ==================//
-    char arrow[5] = " --> ";
-    char bucket_list_buf[buffer_size];
+    for (size_t i = from; i < table->size; ++i) {
+        bucket_t* curr = table->buckets[i];
+        if (!curr) continue;
 
-    // Iterate through every bucket list
-    for (size_t i = from; i < table->size; i++) {
+        // Use a temporary buffer to build the full bucket list
+        char temp_buf[buffer_size];
+        size_t temp_len = 0;
+        temp_buf[0] = '\0';
 
-        bucket_t* curr_bucket = table->buckets[i];
-
-        // Try to write the whole bucket list in a buffer
-        int bucket_list_buf_len = 0;
-        while (curr_bucket != NULL) {
-
-            size_t kv_len = strlen(curr_bucket->pair->key) + strlen(arrow) + strlen(curr_bucket->pair->value);
-            
-            if (bucket_list_buf_len + kv_len >= buffer_size) {
-                // Not possible to write the whole line
+        while (curr) {
+            int line_len = snprintf(NULL, 0, "%s --> %s\n", curr->pair->key, curr->pair->value);
+            if (line_len < 0) {
                 *to = i;
-                if (from == *to) {                  
+                return ERR_RUNTIME;
+            }
+
+            // Ensure temp buffer has enough space
+            if (temp_len + (size_t)line_len >= buffer_size) {
+                // Can't write entire bucket list
+                if (curr_len == 0 && from == i) {
+                    *to = from;
                     return ERR_INVALID_CONFIG;
                 }
+                *to = i;
                 return ERR_NONE;
             }
-            
-            // Try to write the KV pair in the bucket list buffer
-            bucket_list_buf_len += snprintf(bucket_list_buf + bucket_list_buf_len, buffer_size - bucket_list_buf_len, "%s%s%s\n", curr_bucket->pair->key, arrow, curr_bucket->pair->value);
-            if (bucket_list_buf_len < 0) {
+
+            int written = snprintf(temp_buf + temp_len, buffer_size - temp_len, "%s --> %s\n", curr->pair->key, curr->pair->value);
+            if (written < 0) {
+                *to = i;
                 return ERR_RUNTIME;
-            }         
-            curr_bucket = curr_bucket->next;            
+            }
+            temp_len += (size_t)written;
+            curr = curr->next;
         }
 
-        if (curr_len + bucket_list_buf_len >= buffer_size) {
-            // Not possible to write the whole bucket list in the buffer (out)
+        // Now we know the full bucket fits — copy it into main buffer
+        if (curr_len + temp_len >= buffer_size) {
             *to = i;
-            if (from == *to) {                  
-                return ERR_INVALID_CONFIG;
-            }
             return ERR_NONE;
         }
-        curr_len += snprintf(buffer + curr_len, bucket_list_buf_len, "%s", bucket_list_buf);   
+
+        memcpy(buffer + curr_len, temp_buf, temp_len);
+        curr_len += temp_len;
+        buffer[curr_len] = '\0';
     }
 
-    // Reached the end of the hashtable
     *to = table->size;
     return ERR_NONE;
 }
