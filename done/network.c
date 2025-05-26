@@ -20,6 +20,7 @@
 #include <string.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <unistd.h> // for close()
 
 #include "args.h"
 #include "socket_layer.h"
@@ -98,19 +99,32 @@ int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
     Htable_t* response_table = Htable_construct(node_list.size);
     char* temp_value = malloc(MAX_MSG_ELEM_SIZE + 1);
     if (temp_value == NULL) {
+        node_list_free(&node_list);
+        Htable_free(&response_table);
         return ERR_OUT_OF_MEMORY;
     }
-    
+
+    int sockets[node_list.size];
     for (size_t i = 0; i < node_list.size; i++) {
         
         struct sockaddr_in current_node_addr = node_list.nodes[i].addr_s;
-        
+
+        sockets[i] = get_socket(TIMEOUT);
+        if (sockets[i] < 0) {
+            continue;
+        }
+
         // Send the key to the server
-        err = server_get_send(client->socket, current_node_addr, key);
-        if (err == ERR_NONE) {
-            
+        err = server_get_send(sockets[i], current_node_addr, key);
+        if (err != ERR_NONE) {
+            close(sockets[i]);
+            sockets[i] = -1;
+        }
+    }
+    for (size_t i = 0; i < node_list.size; i++) {
+        if (sockets[i] > 0) {
             // Receive the value from the server
-            err = server_get_recv(client->socket, &temp_value);
+            err = server_get_recv(sockets[i], &temp_value);
             if (err == ERR_NONE) {
                 // Increment the count of the received value
                 if (increment_quorum(response_table, temp_value, client->args.get_needed) == 1) {
@@ -118,6 +132,12 @@ int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
                     Htable_free(&response_table);
                     node_list_free(&node_list);
                     *value = temp_value;
+                    for (size_t j = 0; j < node_list.size; j++) {
+                        if (sockets[j] > 0) {
+                            close(sockets[j]);
+                        }
+                    }
+                    
                     return ERR_NONE; // Success
                 }
             }
@@ -126,8 +146,16 @@ int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
     // Free the node list and return get failure
     Htable_free(&response_table);
     node_list_free(&node_list);
+    
     free(temp_value);
 
+    for (size_t i = 0; i < node_list.size; i++)
+    {
+        if (sockets[i] > 0) {
+            close(sockets[i]);
+        }
+    }
+    
     // Arrived to the end without error nor reaching the quorum : ERR_NOT_FOUND
     return err == ERR_NONE ? ERR_NOT_FOUND : err;
 }
