@@ -255,6 +255,7 @@ class DKVSTests(unittest.TestCase):
                 continue
 
             m = re.match(keyCountRe, lines[0])
+            self.assertIsNotNone(m, f"\"{lines[0]}\" does not match \"{keyCountRe}\"")
 
             count = int(m.group(1))
             lines = lines[1:]
