@@ -123,7 +123,7 @@ int Htable_add_value(Htable_t* table, dkvs_const_key_t key, dkvs_const_value_t v
     //==================== KEY EXISTANCE CHECK ====================//
         bucket_t* current_bucket = table->buckets[idx];
         while (current_bucket != NULL) {
-            if (strncmp(current_bucket->pair->key, key, key_len) == 0) {
+            if (strcmp(current_bucket->pair->key, key) == 0) {
                 
                 // Key already exists, overwrite the value
                 free(current_bucket->pair->value);  // Free the old value memory
@@ -166,8 +166,7 @@ dkvs_value_t Htable_get_value(const Htable_t* table, dkvs_const_key_t key){
     bucket_t* current = table->buckets[hash_key];
     while(current != NULL)
     {
-        if (!strncmp(current->pair->key, key, strlen(key)))
-        {
+        if (!strcmp(current->pair->key, key)) {
             // Return a duplicate so that the caller can free it without affecting internal storage.
             return strdup(current->pair->value);
         }
