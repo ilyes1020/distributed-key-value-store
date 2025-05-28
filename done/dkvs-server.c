@@ -16,7 +16,34 @@
 #include <errno.h>
 #include <arpa/inet.h>
 
+#include <unistd.h>
+#include <pthread.h>
+#include <signal.h>
+
 #define HTABLE_SIZE 256
+
+pthread_mutex_t htable_mutex;
+
+typedef struct {
+    int sockfd;
+    struct sockaddr_in client_addr;
+    char buffer[MAX_MSG_SIZE + 1];
+    ssize_t buf_size;
+    Htable_t* table;
+} client_data_t;
+
+/**
+ * @brief Handles a client request in a separate thread.
+ *
+ * Processes a UDP client request (get, put, or dump) and sends a response.
+ * Access to the shared hash table is protected by a mutex.
+ * Blocks SIGINT and SIGTERM in this thread.
+ * Frees the heap-allocated client_data_t argument before returning.
+ *
+ * @param args Pointer to client_data_t (socket, client address, buffer, size, table)
+ * @return Always NULL.
+ */
+void* handle_client(void* args);
 
 // ======================================================================
 static int server_get(int fd, dkvs_const_key_t key,
@@ -64,16 +91,12 @@ static int server_put(int fd, dkvs_const_key_t key, dkvs_const_value_t value,
     if (ret != ERR_NONE) {
         ret = udp_send(fd, NULL, 0, client);
     }
-    else
-    {
+    else {
         char empty_value[1] = "";
         ret = udp_send(fd, empty_value, sizeof(empty_value), client);
         debug_printf("server_put(): sending \"%s\" (size: %ld)\n",
             empty_value, sizeof(empty_value));
     }
-
-    
-
     return ret < 0 ? (int) ret : ERR_NONE;
 }
 
@@ -89,6 +112,7 @@ static int out(int error_code)
 // ======================================================================
 int main(int argc, char **argv)
 {
+    pthread_mutex_init(&htable_mutex, NULL);
     int err = ERR_NONE;
 
     // usage: prog <IP> <port> [<key> <value> ...]
@@ -134,6 +158,8 @@ int main(int argc, char **argv)
 
     // --------------- Listening loop ---------------
     while (err == ERR_NONE) {
+
+        //===================== Read from clients =====================//
         char buf[MAX_MSG_SIZE];
         struct sockaddr_in client_addr;
         ssize_t bytes_read = udp_read(serv_socket, buf, sizeof(buf), &client_addr);
@@ -147,11 +173,12 @@ int main(int argc, char **argv)
                 err = (int)bytes_read;
             }
         }
+        //=============================================================//
 
+        
+        //================== Printing debug messages ==================//
         char* null_char_ptr = memchr(buf, '\0', (size_t)bytes_read);
-
         buf[bytes_read] = '\0'; // Ensure null-termination
-                
         if (null_char_ptr != NULL && (null_char_ptr - buf) < bytes_read - 1) {
             // Format: <key>\0<value>
             debug_printf("Received: \"%s\", \"%s\" (size: %zu) from %s:%d\n",
@@ -168,41 +195,31 @@ int main(int argc, char **argv)
                    inet_ntoa(client_addr.sin_addr),
                    ntohs(client_addr.sin_port));
         }
+        //==============================================================//
+
         
-        if (bytes_read == 0) {
-            size_t from = 0;
-            size_t to = 0;
-            while (to != table->size) {
-                err = Htable_dump(table, from, &to, buf, MAX_MSG_SIZE);
-                if (err != ERR_NONE) {
-                    break;
-                }
-                ssize_t bytes_sent = udp_send(serv_socket, buf, strlen(buf) + 1, &client_addr); ;
-                if (bytes_sent < 0) {
-                    err = (int)bytes_sent;
-                    break;
-                }
-                from = to;
-            }
+        //====================== Client data init ======================//
+        client_data_t* data = malloc(sizeof(client_data_t));
+        if (data == NULL) {
+            err = ERR_OUT_OF_MEMORY;
+            break;
         }
-        else if (null_char_ptr == NULL) {
-            server_get(serv_socket, buf, &client_addr, table); // buf in format "<key>"
-        }
-        else if (bytes_read == 1) {
-            err = ERR_NOT_FOUND;
-        }
-        else {
-            if (strlen(buf) == 0) {
-                ssize_t bytes_sent = udp_send(serv_socket, "", 0, &client_addr); // buf in incorrect format (put empty key "\0<value>")
-                if (bytes_sent < 0) {
-                    err = (int)bytes_sent;
-                }
-                
-            }
-            else {
-                server_put(serv_socket, buf, null_char_ptr + 1, &client_addr, table); // buf in format "<key>\0<value>"
-            }
-        }
+        memcpy(data->buffer, buf, (size_t) bytes_read);
+        data->sockfd = serv_socket;
+        data->buf_size = bytes_read;
+        data->client_addr = client_addr;
+        data->table = table;
+        //==============================================================//
+        
+        
+        //=============== Create client handling thread ================//
+        pthread_t tid;
+        pthread_attr_t attr;
+        pthread_attr_init(&attr);
+        pthread_attr_setdetachstate(&attr, PTHREAD_CREATE_DETACHED);
+        pthread_create(&tid, &attr, handle_client, data);
+        pthread_attr_destroy(&attr);
+        //==============================================================//
     }
 
     // --------------- Garbage collecting ---------------
@@ -210,6 +227,65 @@ int main(int argc, char **argv)
         close(serv_socket);
         Htable_free(&table);
     }
-    
+    pthread_mutex_destroy(&htable_mutex);
     return out(err);
 }
+
+void* handle_client(void* args) {
+
+    sigset_t mask;
+    sigemptyset(&mask);
+    sigaddset(&mask, SIGINT );
+    sigaddset(&mask, SIGTERM);
+    pthread_sigmask(SIG_BLOCK, &mask, NULL);
+
+    client_data_t* data = (client_data_t*) args;
+
+    debug_printf("[Thread %lu] Handling client request\n", pthread_self());
+
+    // Ensure null-termination
+    data->buffer[data->buf_size] = '\0';
+
+    char* null_char_ptr = memchr(data->buffer, '\0', (size_t)data->buf_size);
+    
+    int err = ERR_NONE;
+
+    pthread_mutex_lock(&htable_mutex);
+    if (data->buf_size == 0) {
+        size_t from = 0;
+        size_t to = 0;
+        while (to != data->table->size) {
+            err = Htable_dump(data->table, from, &to, data->buffer, MAX_MSG_SIZE);
+            if (err != ERR_NONE) {
+                break;
+            }
+            ssize_t bytes_sent = udp_send(data->sockfd, data->buffer, strlen(data->buffer) + 1, &data->client_addr);
+            if (bytes_sent < 0) {
+                err = (int)bytes_sent;
+                break;
+            }
+            from = to;
+        }
+    }
+    else if (null_char_ptr == NULL) {
+        server_get(data->sockfd, data->buffer, &data->client_addr, data->table);
+    }
+    else if (data->buf_size == 1) {
+        err = ERR_NOT_FOUND;
+    }
+    else {
+        if (strlen(data->buffer) == 0) {
+            udp_send(data->sockfd, "", 0, &data->client_addr);
+        }
+        else {
+            server_put(data->sockfd, data->buffer, null_char_ptr + 1, &data->client_addr, data->table);
+        }
+    }
+    pthread_mutex_unlock(&htable_mutex);
+
+    debug_printf("[Thread %lu] Done\n", pthread_self());
+    free(data);
+    out(err);
+    return NULL;
+}
+
