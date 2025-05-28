@@ -14,7 +14,6 @@
 #endif
 
 #include <assert.h>
-#include <stdbool.h>
 #include <netinet/in.h>
 #include <stdint.h>
 #include <string.h>
@@ -104,60 +103,43 @@ int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
         return ERR_OUT_OF_MEMORY;
     }
 
-    int sockets[node_list.size];
+    int socket = get_socket(TIMEOUT);
+    if (socket < 0) {
+        free(temp_value);
+        node_list_free(&node_list);
+        Htable_free(&response_table);
+        return socket;
+    }
+
     for (size_t i = 0; i < node_list.size; i++) {
         
         struct sockaddr_in current_node_addr = node_list.nodes[i].addr_s;
-
-        sockets[i] = get_socket(TIMEOUT);
-        if (sockets[i] < 0) {
-            continue;
-        }
-
         // Send the key to the server
-        err = server_get_send(sockets[i], current_node_addr, key);
-        if (err != ERR_NONE) {
-            close(sockets[i]);
-            sockets[i] = -1;
-        }
+        server_get_send(socket, current_node_addr, key); 
     }
+    int quorum_reached = 0;
     for (size_t i = 0; i < node_list.size; i++) {
-        if (sockets[i] > 0) {
-            // Receive the value from the server
-            err = server_get_recv(sockets[i], &temp_value);
-            if (err == ERR_NONE) {
-                // Increment the count of the received value
-                if (increment_quorum(response_table, temp_value, client->args.get_needed) == 1) {
-                    // If quorum is reached, clean up and return the value
-                    Htable_free(&response_table);
-                    node_list_free(&node_list);
-                    *value = temp_value;
-                    for (size_t j = 0; j < node_list.size; j++) {
-                        if (sockets[j] > 0) {
-                            close(sockets[j]);
-                        }
-                    }
-                    
-                    return ERR_NONE; // Success
-                }
+        // Receive the value from the server
+        if (server_get_recv(socket, &temp_value) == ERR_NONE) {
+            // Increment the count of the received value
+            quorum_reached = increment_quorum(response_table, temp_value, client->args.get_needed);
+            if (quorum_reached == 1) {
+                *value = temp_value;
+                break;
             }
         }
     }
     // Free the node list and return get failure
     Htable_free(&response_table);
     node_list_free(&node_list);
-    
-    free(temp_value);
+    close(socket);
 
-    for (size_t i = 0; i < node_list.size; i++)
-    {
-        if (sockets[i] > 0) {
-            close(sockets[i]);
-        }
+    if (!quorum_reached) {
+        free(temp_value);
     }
-    
+
     // Arrived to the end without error nor reaching the quorum : ERR_NOT_FOUND
-    return err == ERR_NONE ? ERR_NOT_FOUND : err;
+    return quorum_reached ? ERR_NONE : ERR_NOT_FOUND;
 }
 
 // ======================================================================
