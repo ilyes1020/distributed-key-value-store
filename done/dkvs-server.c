@@ -233,32 +233,41 @@ int main(int argc, char **argv)
 
 void* handle_client(void* args) {
 
+    // Block SIGINT and SIGTERM in this thread to leave them to the main thread
     sigset_t mask;
     sigemptyset(&mask);
     sigaddset(&mask, SIGINT );
     sigaddset(&mask, SIGTERM);
     pthread_sigmask(SIG_BLOCK, &mask, NULL);
 
+    // Cast the argument to the client_data_t structure
     client_data_t* data = (client_data_t*) args;
 
+    // Debug message: indicate thread start and its ID
     debug_printf("[Thread %lu] Handling client request\n", pthread_self());
 
-    // Ensure null-termination
+    // Ensure the buffer is null-terminated
     data->buffer[data->buf_size] = '\0';
 
+    // Find the first null character in the buffer (used to distinguish get/put/dump)
     char* null_char_ptr = memchr(data->buffer, '\0', (size_t)data->buf_size);
     
     int err = ERR_NONE;
 
+    // Lock the hash-table for thread-safe access
     pthread_mutex_lock(&htable_mutex);
+
+    // Handle "dump" request: if received message size 0 means dump the whole table (in chunks of MAX_MSG_SIZE)
     if (data->buf_size == 0) {
         size_t from = 0;
         size_t to = 0;
         while (to != data->table->size) {
+            // Dump a chunk of the table into the buffer
             err = Htable_dump(data->table, from, &to, data->buffer, MAX_MSG_SIZE);
             if (err != ERR_NONE) {
                 break;
             }
+            // Send the chunk to the client
             ssize_t bytes_sent = udp_send(data->sockfd, data->buffer, strlen(data->buffer) + 1, &data->client_addr);
             if (bytes_sent < 0) {
                 err = (int)bytes_sent;
@@ -267,25 +276,33 @@ void* handle_client(void* args) {
             from = to;
         }
     }
+    // Handle "get" request: no null character in buffer
     else if (null_char_ptr == NULL) {
         server_get(data->sockfd, data->buffer, &data->client_addr, data->table);
     }
+    // Handle not found: buffer size 1 (empty string)
     else if (data->buf_size == 1) {
         err = ERR_NOT_FOUND;
     }
+    // Handle "put" request: buffer contains key\0value
     else {
         if (strlen(data->buffer) == 0) {
+            // Empty key: send 0-sized reply (error)
             udp_send(data->sockfd, "", 0, &data->client_addr);
         }
         else {
+            // Normal put: store key-value pair
             server_put(data->sockfd, data->buffer, null_char_ptr + 1, &data->client_addr, data->table);
         }
     }
+    // Unlock the hash-table after access
     pthread_mutex_unlock(&htable_mutex);
 
+    // Debug message: indicate thread end and its ID
     debug_printf("[Thread %lu] Done\n", pthread_self());
+    // Free the heap-allocated client data
     free(data);
+    // Print error if any
     out(err);
     return NULL;
 }
-
