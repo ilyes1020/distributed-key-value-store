@@ -47,7 +47,6 @@ int main(void)
 
     printf("Ring nodes:\n");
     node_list_print(&ring);
-    printf("\n");
     
     int socket = get_socket(TIMEOUT);
     if (socket < 0) {
@@ -57,7 +56,7 @@ int main(void)
     Htable_t* htable = Htable_construct(ring.size);
     for (size_t i = 0; i < ring.size; i++) {
         node_t serv = ring.nodes[i];
-        print_server("", &serv, ": ");
+        print_server("\n", &serv, ": ");
 
         
         char key_buf[INET_ADDRSTRLEN + 1 + PORT_MAX_LEN];
@@ -67,8 +66,7 @@ int main(void)
         
         // check if the server is already in the hashtable
         if (visited_server_idx != NULL) {
-            printf("node %zu has same server as node %s\n", i, visited_server_idx);     
-            printf("\n");
+            printf("node %zu has same server as node %s\n", i, visited_server_idx);
             free(visited_server_idx);
             continue;
         }
@@ -114,7 +112,6 @@ int main(void)
             }
             printf("\n%s", buf);
         }
-        printf("\n");
     }
     Htable_free(&htable);
     close(socket);
