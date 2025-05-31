@@ -276,6 +276,7 @@ void Htable_print(const Htable_t* table) {
 }
 
 int Htable_dump(const Htable_t* table, size_t from, size_t* to, char* buffer, size_t buffer_size) {
+    // Check for invalid arguments
     if (table == NULL || to == NULL || buffer == NULL || buffer_size == 0) {
         if (to) *to = from;
         return ERR_INVALID_ARGUMENT;
@@ -284,14 +285,16 @@ int Htable_dump(const Htable_t* table, size_t from, size_t* to, char* buffer, si
     size_t curr_len = 0;
     buffer[0] = '\0';
 
-    // Header
+    // If starting from the beginning, print the header with the number of key-value pairs
     if (from == 0) {
         size_t kv_count = 0;
+        // Count all key-value pairs in the table
         for (size_t i = 0; i < table->size; ++i) {
             for (bucket_t* curr = table->buckets[i]; curr; curr = curr->next) {
                 kv_count++;
             }
         }
+        // Write the header to the buffer
         int header_len = snprintf(buffer, buffer_size, "storing %zu key-value pairs:\n", kv_count);
         if (header_len < 0 || (size_t)header_len >= buffer_size) {
             *to = from;
@@ -300,25 +303,28 @@ int Htable_dump(const Htable_t* table, size_t from, size_t* to, char* buffer, si
         curr_len = (size_t)header_len;
     }
 
+    // Iterate over the buckets from the given starting index
     for (size_t i = from; i < table->size; ++i) {
         bucket_t* curr = table->buckets[i];
         if (!curr) continue;
 
-        // Use a temporary buffer to build the full bucket list
+        // Use a temporary buffer to accumulate all key-value pairs in this bucket list
         char temp_buf[buffer_size];
         size_t temp_len = 0;
         temp_buf[0] = '\0';
 
+        // Traverse the linked list in the current bucket
         while (curr) {
+            // Calculate the length needed for this line
             int line_len = snprintf(NULL, 0, "%s --> %s\n", curr->pair->key, curr->pair->value);
             if (line_len < 0) {
                 *to = i;
                 return ERR_RUNTIME;
             }
 
-            // Ensure temp buffer has enough space
+            // Check if adding this line would overflow the temp buffer
             if (temp_len + (size_t)line_len >= buffer_size) {
-                // Can't write entire bucket list
+                // If nothing has been written yet, signal ERR_INVALID_CONFIG
                 if (curr_len == 0 && from == i) {
                     *to = from;
                     return ERR_INVALID_CONFIG;
@@ -327,6 +333,7 @@ int Htable_dump(const Htable_t* table, size_t from, size_t* to, char* buffer, si
                 return ERR_NONE;
             }
 
+            // Write the key-value pair to the temp buffer
             int written = snprintf(temp_buf + temp_len, buffer_size - temp_len, "%s --> %s\n", curr->pair->key, curr->pair->value);
             if (written < 0) {
                 *to = i;
@@ -336,17 +343,19 @@ int Htable_dump(const Htable_t* table, size_t from, size_t* to, char* buffer, si
             curr = curr->next;
         }
 
-        // Now we know the full bucket fits — copy it into main buffer
+        // Check if copying the temp buffer to the main buffer would overflow
         if (curr_len + temp_len >= buffer_size) {
             *to = i;
             return ERR_NONE;
         }
 
+        // Copy the temp buffer to the main buffer
         memcpy(buffer + curr_len, temp_buf, temp_len);
         curr_len += temp_len;
         buffer[curr_len] = '\0';
     }
 
+    // All buckets processed, set 'to' to the end
     *to = table->size;
     return ERR_NONE;
 }
