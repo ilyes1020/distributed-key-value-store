@@ -71,14 +71,14 @@ static int server_get_recv(int fd, dkvs_value_t* value, node_list_t node_list)
     struct sockaddr_in from_addr;
     int err = ERR_NONE;
     ssize_t read_bytes = udp_read(fd, buf, sizeof(buf), &from_addr);
-    debug_printf("read_bytes: %ld\n", read_bytes);
-    if (node_list_contains_addr(&node_list, &from_addr) == 0) {
+
+    if (read_bytes < 0) {
+        err = (int) read_bytes;
+    }
+    else if (node_list_contains_addr(&node_list, &from_addr) == 0) {
         debug_printf("server_get_recv(): received from unexpected address: %s:%d\n",
                      inet_ntoa(from_addr.sin_addr), ntohs(from_addr.sin_port));
         err = ERR_NETWORK;
-    }
-    else if (read_bytes < 0) {
-        err = (int) read_bytes;
     }
     else if (read_bytes == 1 && buf[0] == '\0') {
         err = ERR_NOT_FOUND;
@@ -123,7 +123,6 @@ int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
         Htable_free(&response_table);
         return socket;
     }
-
     for (size_t i = 0; i < node_list.size; i++) {
         
         struct sockaddr_in current_node_addr = node_list.nodes[i].addr_s;
