@@ -39,6 +39,14 @@
 
 static int increment_quorum(Htable_t* response_table, dkvs_value_t value, size_t quorum);
 
+/**
+ * @brief Checks if a node_list contains a node with the given sockaddr_in address.
+ * @param list The node_list to search.
+ * @param addr The sockaddr_in address to look for.
+ * @return 1 if found, 0 otherwise.
+ */
+static int node_list_contains_addr(const node_list_t* list, const struct sockaddr_in* addr);
+
 // ======================================================================
 static int server_get_send(int fd, struct sockaddr_in server_addr, dkvs_const_key_t key)
 {
@@ -55,7 +63,7 @@ static int server_get_send(int fd, struct sockaddr_in server_addr, dkvs_const_ke
 }
 
 // ======================================================================
-static int server_get_recv(int fd, dkvs_value_t* value)
+static int server_get_recv(int fd, dkvs_value_t* value, node_list_t node_list)
 {
     M_REQUIRE_NON_NULL(value);
 
@@ -64,7 +72,12 @@ static int server_get_recv(int fd, dkvs_value_t* value)
     int err = ERR_NONE;
     ssize_t read_bytes = udp_read(fd, buf, sizeof(buf), &from_addr);
     debug_printf("read_bytes: %ld\n", read_bytes);
-    if (read_bytes < 0) {
+    if (node_list_contains_addr(&node_list, &from_addr) == 0) {
+        debug_printf("server_get_recv(): received from unexpected address: %s:%d\n",
+                     inet_ntoa(from_addr.sin_addr), ntohs(from_addr.sin_port));
+        err = ERR_NETWORK;
+    }
+    else if (read_bytes < 0) {
         err = (int) read_bytes;
     }
     else if (read_bytes == 1 && buf[0] == '\0') {
@@ -120,7 +133,7 @@ int network_get(const client_t* client, dkvs_const_key_t key, dkvs_key_t* value)
     int quorum_reached = 0;
     for (size_t i = 0; i < node_list.size; i++) {
         // Receive the value from the server
-        if (server_get_recv(socket, &temp_value) == ERR_NONE) {
+        if (server_get_recv(socket, &temp_value, node_list) == ERR_NONE) {
             // Increment the count of the received value
             quorum_reached = increment_quorum(response_table, temp_value, client->args.get_needed);
             if (quorum_reached == 1) {
@@ -199,8 +212,12 @@ int network_put(const client_t* client, dkvs_const_key_t key, dkvs_const_value_t
             // Receive the write ACK from the server
             char ack_buf[MAX_MSG_ELEM_SIZE + 1];
             struct sockaddr_in from_addr;
-            ssize_t read_bytes = udp_read(socket, ack_buf, sizeof(ack_buf), &from_addr); 
-            if (read_bytes < 0) {
+            ssize_t read_bytes = udp_read(socket, ack_buf, sizeof(ack_buf), &from_addr);
+            if (node_list_contains_addr(&node_list, &from_addr) == 0){
+                read_bytes = -1;
+                err = ERR_NETWORK;
+            }
+            else if (read_bytes < 0) {
                 err = (int) read_bytes;
             } else {
                 put_counter++;
@@ -232,4 +249,14 @@ static int increment_quorum(Htable_t* response_table, dkvs_value_t value, size_t
 
     // Check if we have reached the quorum
     return ((size_t)new_count[0] >= quorum) ? 1 : 0;
+}
+
+static int node_list_contains_addr(const node_list_t* list, const struct sockaddr_in* addr) {
+    if (list == NULL || addr == NULL) return 0;
+    for (size_t i = 0; i < list->size; ++i) {
+        if (memcmp(&(list->nodes[i].addr_s), addr, sizeof(struct sockaddr_in)) == 0) {
+            return 1;
+        }
+    }
+    return 0;
 }
