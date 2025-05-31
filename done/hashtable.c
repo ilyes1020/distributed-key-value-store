@@ -108,8 +108,7 @@ int Htable_add_value(Htable_t* table, dkvs_const_key_t key, dkvs_const_value_t v
         M_REQUIRE_NON_NULL(value);
     
     //==================== UTIL ====================//
-        // length of key and value
-        size_t key_len = strlen(key) + 1;
+        // length of the value
         size_t value_len = strlen(value) + 1;
         
     //==================== HASH INDEX ====================//
