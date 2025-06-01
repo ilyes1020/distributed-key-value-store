@@ -213,12 +213,12 @@ int network_put(const client_t* client, dkvs_const_key_t key, dkvs_const_value_t
             struct sockaddr_in from_addr;
             ssize_t read_bytes = udp_read(socket, ack_buf, sizeof(ack_buf), &from_addr);
             if (node_list_contains_addr(&node_list, &from_addr) == 0){
-                read_bytes = -1;
                 err = ERR_NETWORK;
             }
             else if (read_bytes < 0) {
                 err = (int) read_bytes;
-            } else {
+            }
+            else {
                 put_counter++;
             }
             debug_printf("network_put(): got reply: %ld\n", read_bytes);
